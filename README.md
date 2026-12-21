@@ -118,7 +118,7 @@ Binmek ve inmek için E tuşu (kolda X / □) kullanılır. Araçtayken kamera a
 
 ## Oyun içeriği
 
-- **Zombiler** (hepsi yeşil, kafaları dikdörtgen; küçük küplerden ayrıntılı: yüz, dişler, parmaklar, yırtık giysi, kaburga; her biri farklı giyinir, bazıları topallar ya da tek kolludur):
+- **Zombiler** (hepsi yeşil, kafaları dikdörtgen, gözleri parlar; kansız ve eğlenceli kutu görünüm, bazıları komik topallar):
   - Küçük: hızlı, sürü halinde gelir
   - Normal
   - Büyük: yavaş, dayanıklı, oyuncuyu geri iter
