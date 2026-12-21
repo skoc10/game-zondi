@@ -104,6 +104,21 @@ function check(name, ok, info = '') {
     g.tick(1 / 30, S({ interactPressed: true }));
     out.boatEscape = g.state === 'escaping' && g.escapeKind === 'boat';
     g.state = 'test';
+    // Kol saati: kameralar ve yatak
+    start('level-1'); clearZombies();
+    out.cams = g.world.cctv.length;
+    g.tick(1 / 30, S({ watch: true }));
+    const wOpen = g.watch.open;
+    g.tick(1 / 30, S({ camNext: true }));
+    out.watch = wOpen && g.watch.index === 1;
+    g.tick(1 / 30, S({ watch: true }));
+    out.beds = g.world.beds.length;
+    const bed = g.world.beds[0];
+    for (const [dx, dz] of [[1.5, 0], [-1.5, 0], [0, 1.6], [0, -1.6]]) if (!g.collision.blockedAt(bed.x + dx, bed.z + dz, 0.35, 1.7)) { g.player.pos.set(bed.x + dx, 0, bed.z + dz); break; }
+    g.dayNight.time = 280; g.tick(1 / 30, S({ interactPressed: true }));
+    for (let i = 0; i < 90 && g.state === 'sleeping'; i++) g.tickSleep(1 / 30);
+    out.slept = g.state === 'playing' && g.dayNight.time % 360 < 20;
+    g.state = 'test';
     // ---- Araç ----
     start('level-1'); clearZombies();
     const jeep = g.vehicles.list.find((v) => v.typeKey === 'jeep');
@@ -170,6 +185,8 @@ function check(name, ok, info = '') {
   check('3 benzin dökülür', r.gas === 3, r.gas);
   check('kaçış başlar', r.escape === 'escaping', r.escape);
   check('tekneyle kaçış başlar', r.boatEscape);
+  check('kol saati açılır, kamera değişir', r.watch && r.cams >= 10, r.cams);
+  check('yatakta uyuyunca sabah olur', r.beds >= 10 && r.slept, r.beds);
   check('eşya kaldırılır', r.carry);
   check('fırlatılan eşya zombiye çarpar ve yere yerleşir', r.throwHits);
   check('cip sürülür', r.jeepDrives);

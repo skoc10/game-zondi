@@ -39,6 +39,7 @@ const BUTTONS = [
   ['eat', 'YE', 'foot drive survival'],
   ['drink', 'İÇ', 'foot drive survival'],
   ['inventory', 'ÇANTA', 'foot'],
+  ['watch', 'SAAT', 'foot drive'],
   ['secondary', 'BOMBA', 'drive air'],
   ['up', 'YÜKSEL', 'drive heli'],
   ['down', 'ALÇAL', 'drive heli'],
@@ -219,6 +220,7 @@ export class TouchControls {
     s.drink = s.drink || p.has('drink');
     s.pause = s.pause || p.has('pause');
     s.inventory = s.inventory || p.has('inventory');
+    s.watch = s.watch || p.has('watch');
     if (h.has('gas') || h.has('brake')) {
       // Uçakta gaz/fren tetik gibi; yönlendirme çubukla
       s.padActive = true;

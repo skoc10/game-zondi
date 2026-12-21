@@ -13,6 +13,12 @@ export function handModel(sleeveMat, side = 1) {
   for (const y of [-0.03, 0.0, 0.03]) v.add(0.092, 0.006, 0.024, 0, y, -0.056, '#9c6d50');
   v.add(0.03, 0.03, 0.08, -0.05 * side, 0.035, -0.01, SKIN);
   v.add(0.075, 0.08, 0.07, 0, -0.01, 0.08, SKIN);
+  if (side < 0) {
+    // Sol bilekte kol saati (T ile kameralara bakılır)
+    v.add(0.085, 0.09, 0.045, 0, -0.01, 0.1, '#2b2b2b');
+    v.add(0.07, 0.02, 0.06, 0, 0.04, 0.1, '#8a929b');
+    v.add(0.055, 0.012, 0.045, 0, 0.051, 0.1, '#69f0ae');
+  }
   g.add(v.build(VC_MAT));
   const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.115, 0.42), sleeveMat);
   sleeve.position.set(0, -0.02, 0.33);

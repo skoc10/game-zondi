@@ -193,7 +193,7 @@ export class HUD {
 
     this.saveTimer = (this.saveTimer || 0) - dt;
     if (this.saveTimer <= 0) this.el.saveHint.classList.remove('saved');
-    this.set('sv', this.el.saveHint, 'textContent', this.saveTimer > 0 ? 'Kaydedildi ✓' : `Kaydet [${glyph('save', dev, ps)}]`);
+    this.set('sv', this.el.saveHint, 'textContent', this.saveTimer > 0 ? 'Kaydedildi ✓' : `Kaydet [${glyph('save', dev, ps)}] · Saat [${glyph('watch', dev, ps)}]`);
 
     // Etkileşim ipucu
     const pr = g.prompt;

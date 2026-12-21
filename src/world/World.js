@@ -6,6 +6,7 @@ import { buildFacility } from './facility.js';
 import { buildLaunchSite } from './launchSite.js';
 import { buildSurvival, buildLakeDock } from './survival.js';
 import { bigHouse } from './houses.js';
+import { buildCameras } from './cctv.js';
 import { getLayout, offsetAt, insideNewSite, roadPlan, newRects } from './layout.js';
 import { buildVillage, buildBarricade, buildMilitaryBase, buildRunway, buildHideoutBarricades, buildSafeCamp, road, CLEAR_ZONES, BASE, RUNWAY } from './regions.js';
 
@@ -99,6 +100,8 @@ export class World {
     if (this.level === 5) buildSurvival(this);
     // 1. bölüm: gölde kaçış teknesi
     if (this.level === 1) buildLakeDock(this);
+    // Kol saatinden izlenen güvenlik kameraları
+    buildCameras(this);
     // Rastgele harita: bölgeleri yeni yerlerine taşı, yolları yeniden çiz
     const layout = getLayout();
     this.randomized = !!(layout && layout.seed);
@@ -197,6 +200,14 @@ export class World {
       }
     }
     if (this.reactorDoor) shiftVec(this.reactorDoor.pos);
+    for (const c of this.cctv || []) {
+      const off = offsetAt(c.pos.x, c.pos.z);
+      if (!off) continue;
+      c.pos.x += off.dx;
+      c.pos.z += off.dz;
+      c.look.x += off.dx;
+      c.look.z += off.dz;
+    }
     if (this.car) shiftVec(this.car.pos);
     if (this.boat) shiftVec(this.boat.pos);
     this.extraClear = this.extraClear.map(([a, b, c, d]) => {

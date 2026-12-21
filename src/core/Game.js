@@ -24,6 +24,7 @@ import { WEAPONS, SLOTS, DROP_AMMO, BOX_AMMO, THROWABLES, ITEM_MAX } from '../we
 import { HUD } from '../ui/HUD.js';
 import { Menu } from '../ui/Menu.js';
 import { Radio } from '../ui/Radio.js';
+import { Watch } from '../ui/Watch.js';
 import { RescueMission } from '../levels/RescueMission.js';
 import { ReactorMission } from '../levels/ReactorMission.js';
 import { LaunchMission } from '../levels/LaunchMission.js';
@@ -54,6 +55,7 @@ export class Game {
     this.hud = new HUD();
     this.menu = new Menu(this);
     this.radio = new Radio(this);
+    this.watch = new Watch(this);
     this.level = 1;
     this.state = 'menu';
     this.menuReturn = 'menu-main';
@@ -103,6 +105,7 @@ export class Game {
   // sub 'space': 4. bölümün uzay istasyonu sahnesi
   // seed: rastgele haritanın tohumu (0 = özgün harita)
   buildScene(level = 1, sub = null, seed = this.newSeed()) {
+    if (this.watch) this.watch.close();
     if (this.mission) this.mission.dispose();
     this.mission = null;
     this.children = [];
@@ -332,6 +335,7 @@ export class Game {
 
   pause() {
     if (this.state !== 'playing') return;
+    this.watch.close();
     this.state = 'paused';
     this.audio.stopEngine();
     this.audio.setPouring(false);
@@ -940,6 +944,7 @@ export class Game {
 
   showEnd(win, reason = null) {
     this.state = 'end';
+    this.watch.close();
     this.audio.stopEngine();
     this.input.exitLock();
     this.audio.setPouring(false);
@@ -1004,10 +1009,18 @@ export class Game {
     }
     if (s.save) this.saveGame();
     if (s.inventory) {
+      this.watch.close();
       this.openInventory();
       return;
     }
-    if (this.mission && this.mission.onInput) this.mission.onInput(s);
+    // Kol saati: güvenlik kameraları
+    if (s.watch && this.player.alive) this.watch.toggle();
+    if (this.watch.open) {
+      if (s.camPrev || s.prev) this.watch.step(-1);
+      if (s.camNext || s.next) this.watch.step(1);
+      s.next = false;
+      s.prev = false;
+    } else if (this.mission && this.mission.onInput) this.mission.onInput(s);
     if (s.flashlight && this.player.alive) {
       this.player.flashOn = !this.player.flashOn;
       this.audio.play('empty');
@@ -1020,7 +1033,8 @@ export class Game {
     if (driving) this.vehicles.updateCamera(dt, s);
     else if (wasDriving) this.player.update(0, this.input.emptyState(), night, 0);
     this.audio.setListener(this.player.pos.x, this.player.pos.z, this.player.yaw);
-    if (this.player.alive && !driving && !wasDriving) this.weapons.update(dt, s);
+    // Saate bakarken silah kullanılmaz
+    if (this.player.alive && !driving && !wasDriving && !this.watch.open) this.weapons.update(dt, s);
     this.zombies.update(dt, this.player, night);
     if (this.animals) this.animals.update(dt, this.player, night);
     this.spawner.update(dt, this.player, night);
@@ -1177,7 +1191,8 @@ export class Game {
     }
 
     this.renderer.render(this.scene, this.camera);
-    if (this.state === 'playing' || this.state === 'paused') this.weapons.render(this.renderer);
+    if (this.watch.open && this.state === 'playing') this.watch.render(this.renderer, dt);
+    else if (this.state === 'playing' || this.state === 'paused') this.weapons.render(this.renderer);
     this.input.endFrame();
   }
 }
