@@ -6,6 +6,8 @@ import { clamp, angleDiff, rand, chance } from '../core/math.js';
 import { MAP_HALF } from '../world/World.js';
 import { part, mat, glowMat } from '../world/materials.js';
 import { WEAPON_MODELS, laserModel, flaskModel } from '../world/models.js';
+import { buildZombieModel, disposeZombieMesh } from './zombieModel.js';
+import { BOX_GEO } from '../world/materials.js';
 
 const tmp = new THREE.Vector3();
 
@@ -51,6 +53,15 @@ export class Zombie {
 
   buildMesh() {
     const t = this.type;
+    if (!t.human && !t.alien) {
+      // Zombiler: ayrıntılı kutu modeli
+      const g = buildZombieModel(this);
+      this.attachWeapon();
+      g.scale.setScalar(this.scale);
+      g.position.copy(this.pos);
+      this.mesh = g;
+      return;
+    }
     const g = new THREE.Group();
     this.skinMat = mat(t.skin).clone();
     const skin = this.skinMat;
@@ -153,22 +164,37 @@ export class Zombie {
     if (this.armor > 0) {
       this.vestMesh = part(inner, bodyW + 0.08, 0.6, 0.46, 0, 1.22, 0, t.gear || '#4a5459');
     }
-    // Silah elde
-    if (this.weapon) {
-      const builder = WEAPON_MODELS[this.weapon] || (this.weapon === 'flask' ? flaskModel : laserModel);
-      const wm = builder();
-      wm.scale.setScalar(1.6);
-      wm.position.set(0, -0.62, -0.15);
-      wm.rotation.x = Math.PI / 2;
-      this.armR.add(wm);
-    }
+    this.attachWeapon();
     g.scale.setScalar(this.scale);
     g.position.copy(this.pos);
     this.mesh = g;
   }
 
+  // Silah elde
+  attachWeapon() {
+    if (!this.weapon) return;
+    const builder = WEAPON_MODELS[this.weapon] || (this.weapon === 'flask' ? flaskModel : laserModel);
+    const wm = builder();
+    wm.scale.setScalar(1.6);
+    wm.position.set(0, -0.66, -0.15);
+    wm.rotation.x = Math.PI / 2;
+    this.armR.add(wm);
+  }
+
+  // Sürünen zombinin kafası gövdenin önünde, yere yakın
+  crawlHead() {
+    const s = this.scale;
+    const f = 0.5 * s;
+    return { x: this.pos.x + Math.sin(this.yaw) * f, z: this.pos.z + Math.cos(this.yaw) * f, y0: 0.3 * s };
+  }
+
   headBox() {
     const s = this.scale;
+    if (this.type.crawler) {
+      const c = this.crawlHead();
+      const h = (this.headSize.w / 2 + 0.08) * s;
+      return { minX: c.x - h, maxX: c.x + h, minY: c.y0, maxY: c.y0 + (this.headSize.h + 0.1) * s, minZ: c.z - h, maxZ: c.z + h };
+    }
     // Görünen kafadan biraz büyük: kafa sallanması ve küçük sapmalar affedilir
     const hw = (this.headSize.w / 2 + 0.1) * s;
     const y0 = (1.58 + this.inner.position.y) * s;
@@ -183,6 +209,9 @@ export class Zombie {
     const s = this.scale;
     // Öne uzanan kolları da kapsar
     const r = 0.52 * s;
+    if (this.type.crawler) {
+      return { minX: this.pos.x - 0.6 * s, maxX: this.pos.x + 0.6 * s, minY: this.pos.y, maxY: this.pos.y + 0.6 * s, minZ: this.pos.z - 0.6 * s, maxZ: this.pos.z + 0.6 * s };
+    }
     return {
       minX: this.pos.x - r, maxX: this.pos.x + r,
       minY: this.pos.y, maxY: (1.58 + this.inner.position.y) * s,
@@ -192,11 +221,11 @@ export class Zombie {
 
   get headPos() {
     const b = this.headBox();
-    return tmp.set(this.pos.x, (b.minY + b.maxY) / 2, this.pos.z).clone();
+    return tmp.set((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, (b.minZ + b.maxZ) / 2).clone();
   }
 
   get chestPos() {
-    return new THREE.Vector3(this.pos.x, 1.2 * this.scale, this.pos.z);
+    return new THREE.Vector3(this.pos.x, (this.type.crawler ? 0.35 : 1.2) * this.scale, this.pos.z);
   }
 }
 
@@ -413,6 +442,7 @@ export class ZombieManager {
       if (!z.alive) {
         this.updateDead(z, dt);
         if (z.removed) {
+          disposeZombieMesh(z.mesh, BOX_GEO);
           list.splice(i, 1);
         }
         continue;
@@ -599,14 +629,26 @@ export class ZombieManager {
       const moveSpeed = Math.hypot(z.vel.x, z.vel.z);
       z.phase += dt * (2 + moveSpeed * 2.2) / Math.sqrt(z.scale);
       const swing = Math.sin(z.phase) * Math.min(0.8, moveSpeed * 0.25);
-      z.legL.rotation.x = swing;
-      z.legR.rotation.x = -swing;
       z.attackAnim = Math.max(0, z.attackAnim - dt * 3);
-      const armBase = t.ranged && z.alerted ? -Math.PI / 2 : t.human ? -0.1 : -1.35;
-      z.armL.rotation.x = armBase + Math.sin(z.phase * 0.5) * 0.12 + z.attackAnim * 0.9;
-      z.armR.rotation.x = (t.ranged && z.alerted ? -Math.PI / 2 : armBase - Math.sin(z.phase * 0.5) * 0.12) + z.attackAnim * 0.9;
-      z.inner.rotation.z = Math.sin(z.phase * 0.5) * 0.06;
-      z.head.rotation.z = Math.sin(z.phase * 0.3) * 0.15;
+      if (t.crawler) {
+        // Sürünme: kollar sırayla öne uzanıp gövdeyi çeker
+        const c = Math.sin(z.phase * 0.8);
+        z.armL.rotation.x = -1.0 + c * 0.6 * Math.min(1, moveSpeed + 0.2) - z.attackAnim * 0.5;
+        z.armR.rotation.x = -1.0 - c * 0.6 * Math.min(1, moveSpeed + 0.2) - z.attackAnim * 0.5;
+        z.inner.rotation.z = c * 0.08;
+        z.head.rotation.z = Math.sin(z.phase * 0.3) * 0.12;
+        z.head.rotation.x = -0.2 + z.attackAnim * 0.4;
+      } else {
+        // Topallayan zombi bir bacağını sürükler, gövdesi yana yatar
+        const limp = z.limp || 0;
+        z.legL.rotation.x = swing;
+        z.legR.rotation.x = -swing * (1 - limp * 0.7);
+        const armBase = t.ranged && z.alerted ? -Math.PI / 2 : t.human ? -0.1 : t.tool ? -0.9 : -1.35;
+        z.armL.rotation.x = armBase + Math.sin(z.phase * 0.5) * 0.12 + z.attackAnim * 0.9;
+        z.armR.rotation.x = (t.ranged && z.alerted ? -Math.PI / 2 : armBase - Math.sin(z.phase * 0.5) * 0.12) + z.attackAnim * (t.tool ? -1.6 : 0.9);
+        z.inner.rotation.z = Math.sin(z.phase * 0.5) * 0.06 + limp * 0.08 * Math.max(0, Math.sin(z.phase));
+        z.head.rotation.z = Math.sin(z.phase * 0.3) * 0.15 + limp * 0.1;
+      }
       if (t.exploder && z.fuse < 0) z.headMat.emissiveIntensity = 0.4 + Math.sin(z.phase * 2) * 0.25;
 
       z.mesh.position.copy(z.pos);
@@ -692,8 +734,10 @@ export class ZombieManager {
     if (z.removed) return;
     z.deadTime += dt;
     const k = Math.min(1, z.deadTime / 0.4);
-    z.inner.rotation.x = -k * Math.PI / 2;
-    z.inner.position.y = k * 0.2;
+    if (!z.type.crawler) {
+      z.inner.rotation.x = -k * Math.PI / 2;
+      z.inner.position.y = k * 0.2;
+    }
     z.legL.rotation.x *= 0.9;
     z.legR.rotation.x *= 0.9;
     if (z.deadTime > 4) z.mesh.position.y = -(z.deadTime - 4) * 0.8;

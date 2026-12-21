@@ -54,6 +54,27 @@ export const ZOMBIE_TYPES = {
     name: 'Uzaylı Kraliçe', bodyHits: 20, headHits: 8, speed: 2.1, scale: 2.3, damage: 30, attackRate: 1.3, ranged: true, alien: true, boss: true, knockback: 12,
     skin: '#ab47bc', cloth: '#4a148c', pants: '#311b92', pitch: 0.7, gear: '#ff4081',
   },
+  // Kafasına kova geçirmiş, elinde kürek: kova iki kafa vuruşu yutar, kürek geri iter
+  bucket: {
+    name: 'Kovalı', bodyHits: 2, headHits: 1, helmet: HIT * 2, headgear: 'bucket', tool: 'shovel', speed: 2.6, scale: 1.05, damage: 16, attackRate: 1.2, knockback: 7,
+    skin: '#6f9e4f', cloth: '#5d4037', pants: '#3e3a32', pitch: 0.9,
+  },
+  // Kafasında trafik hunisi: bir kafa vuruşu yutar
+  cone: {
+    name: 'Hunili', bodyHits: 2, headHits: 1, helmet: HIT, headgear: 'cone', speed: 3.0, scale: 1, damage: 11, attackRate: 1.0,
+    skin: '#78a95a', cloth: '#455a64', pants: '#2f3b52', pitch: 1.05,
+  },
+  // Bacaksız: yerde sürünür, alçakta; yavaş ama fark etmesi zor
+  crawler: {
+    name: 'Sürünen', bodyHits: 1, headHits: 1, speed: 1.5, scale: 1, damage: 9, attackRate: 0.9, crawler: true,
+    skin: '#5f8f45', cloth: '#4e5d6c', pants: '#2b2b2b', pitch: 1.2,
+  },
+  // Kolsuz: ısırarak saldırır, daha hızlı yürür
+  armless: {
+    name: 'Kolsuz', bodyHits: 2, headHits: 1, speed: 3.4, scale: 1, damage: 10, attackRate: 0.8, armless: true,
+    skin: '#72a352', cloth: '#7a5c2e', pants: '#3e3a32', pitch: 1.1,
+  },
+  // Koca göbekli: yanına gelip patlar
   exploder: {
     name: 'Patlayan', bodyHits: 2, headHits: 1, speed: 3.2, scale: 1.0, damage: 0, attackRate: 1.0, exploder: true,
     skin: '#aed581', cloth: '#689f38', pants: '#33691e', pitch: 1.3,

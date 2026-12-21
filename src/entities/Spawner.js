@@ -21,7 +21,9 @@ export class Spawner {
     const w = [['normal', 10], ['small', e > 20 ? 4 : 1]];
     // Askeri üs çevresinde asker ve zırhlı zombiler çoğalır
     if (nearBase) w.push(['soldier', 7], ['armored', 3]);
-    if (e > 25) w.push(['gunner', 3]);
+    if (e > 15) w.push(['cone', 2], ['crawler', 1.5]);
+    if (e > 25) w.push(['gunner', 3], ['armless', 2]);
+    if (e > 40) w.push(['bucket', 2 + night]);
     if (e > 50) w.push(['exploder', 2.5]);
     if (e > 80) w.push(['armored', 2 + night * 2]);
     if (e > 100) w.push(['big', 1 + night * 2.5]);

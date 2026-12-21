@@ -1,0 +1,151 @@
+// Tarayıcıda kare kare oynatma (duman) testi. Vitest bunu çalıştırmaz.
+// Kullanım: npx vite --port 5173 & ; node tests/e2e/smoke.cjs [http://localhost:5173/]
+// Playwright gerekir (global kurulum yolu PLAYWRIGHT_PATH ile verilebilir).
+const pwPath = process.env.PLAYWRIGHT_PATH || '/opt/node22/lib/node_modules/playwright';
+const { chromium } = require(pwPath);
+const URL = process.argv[2] || 'http://localhost:5173/';
+
+const checks = [];
+function check(name, ok, info = '') {
+  checks.push({ name, ok: !!ok, info });
+}
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage({ viewport: { width: 800, height: 450 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(URL);
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => {
+    const g = window.__game;
+    localStorage.clear();
+    // Testte tüm bölümler açık
+    localStorage.setItem('zondi-acik', JSON.stringify({ level: 4, space: true }));
+    window.S = (o = {}) => Object.assign(g.input.emptyState(), o);
+    window.run = (sec, o = {}) => { for (let t = 0; t < sec; t += 1 / 30) g.tick(1 / 30, S(o)); };
+    window.faceTo = (x, z, y) => {
+      const e = g.player.eye; const dx = x - e.x; const dz = z - e.z;
+      g.player.yaw = Math.atan2(-dx, -dz); g.player.pitch = Math.atan2(y - e.y, Math.hypot(dx, dz));
+    };
+    window.clearZombies = () => { for (const z of g.zombies.list) g.scene.remove(z.mesh); g.zombies.list = []; g.spawner.timer = 1e9; };
+    window.shoot = (id, n = 1) => { for (let i = 0; i < n; i++) { g.weapons.cooldown = 0; g.weapons.reloading = 0; g.inventory.mag[id] = Math.max(1, g.inventory.mag[id]); g.weapons.shoot(id); } };
+    window.start = (action) => { g.menuAction(action); g.state = 'test'; };
+  });
+
+  const r = await page.evaluate(() => {
+    const g = window.__game;
+    const out = {};
+    // ---- 1. bölüm: dövüş ----
+    start('level-1'); clearZombies();
+    const p = g.player;
+    const spot = (dx, dz) => ({ x: p.pos.x + dx, z: p.pos.z + dz });
+    p.pos.set(-30, 0, 120);
+    let s = spot(0, -6);
+    const n = g.zombies.spawn('normal', s.x, s.z, {});
+    g.inventory.addWeapon('pistol', 60); g.inventory.select(1);
+    faceTo(n.pos.x, n.pos.z, n.headPos.y); shoot('pistol');
+    out.pistolHeadshot = !n.alive;
+    clearZombies();
+    const b = g.zombies.spawn('bucket', s.x, s.z, {});
+    run(0.05);
+    let hits = 0;
+    while (b.alive && hits < 8) { b.pos.set(s.x, 0, s.z); b.yaw = Math.PI; faceTo(b.pos.x, b.pos.z, b.headPos.y); shoot('pistol'); hits++; }
+    out.bucketHeadHits = hits;
+    clearZombies();
+    const c = g.zombies.spawn('crawler', s.x, s.z, {});
+    c.yaw = 0; run(0.05); c.pos.set(s.x, 0, s.z);
+    const hp = c.headPos;
+    faceTo(hp.x, hp.z, hp.y); shoot('pistol');
+    out.crawlerHit = !c.alive;
+    clearZombies();
+    const e = g.zombies.spawn('exploder', s.x, s.z - 4, {});
+    faceTo(e.pos.x, e.pos.z, e.headPos.y); const ex0 = g.stats.explosions; shoot('pistol');
+    out.exploderHeadshotExplodes = g.stats.explosions > ex0 || !e.alive;
+    clearZombies();
+    // Silahlı zombi silah düşürür
+    const gn = g.zombies.spawn('gunner', s.x, s.z, { weapon: 'shotgun' });
+    g.zombies.damage(gn, 999, 'body', 'bullet');
+    out.weaponDrop = g.pickups.list.some((k) => k.type === 'weapon' && k.weapon === 'shotgun');
+    // Zombi oyuncuya saldırır
+    clearZombies(); p.health = 100; p.armor = 0;
+    g.zombies.spawn('normal', p.pos.x, p.pos.z - 1.2, { alerted: true });
+    run(3);
+    out.zombieBites = p.health < 100;
+    p.health = 100;
+    // Benzin ve kaçış
+    clearZombies();
+    const car = g.world.car.pos;
+    for (let i = 0; i < 3; i++) {
+      p.carryingGas = true; p.pos.set(car.x + 2.5, 0, car.z);
+      run(2.3, { interact: true }); g.tick(1 / 30, S());
+    }
+    out.gas = g.gasDelivered;
+    g.tick(1 / 30, S({ interactPressed: true }));
+    out.escape = g.state;
+    g.state = 'test';
+    // ---- Araç ----
+    start('level-1'); clearZombies();
+    const jeep = g.vehicles.list.find((v) => v.typeKey === 'jeep');
+    g.player.pos.set(jeep.state.x + 3, 0, jeep.state.z);
+    g.vehicles.enter(jeep);
+    const j0 = jeep.pos.clone();
+    run(2, { moveY: 1 });
+    out.jeepDrives = jeep.pos.distanceTo(j0) > 5;
+    // ---- 2. bölüm ----
+    start('level-2'); clearZombies();
+    const m2 = g.mission;
+    for (const k of m2.children) { if (k.barricade) g.breakBarricade(k.barricade); g.player.pos.set(k.pos.x + 1.5, 0, k.pos.z); if (g.player.vehicle) g.vehicles.exit(true); g.player.pos.set(k.pos.x + 1.5, 0, k.pos.z); g.tick(1 / 30, S({ interactPressed: true })); }
+    out.kidsFollow = m2.children.filter((k) => k.state === 'following').length;
+    // ---- 3. bölüm ----
+    start('level-3'); clearZombies();
+    const m3 = g.mission;
+    for (const py of g.world.pylons) while (py.alive) g.damagePylon(py, 60);
+    run(0.1);
+    g.zombies.damage(m3.boss, 9999, 'head', 'bullet'); run(0.1);
+    out.reactorOpen = !g.world.reactorDoor.locked;
+    // ---- 4. bölüm ----
+    start('level-4'); clearZombies();
+    out.launchStage = g.mission.stage;
+    start('level-4s');
+    out.station = g.mission.constructor.name + ':' + g.player.gravity;
+    // ---- Hayatta kal ----
+    start('survival');
+    out.survival = g.mission.constructor.name + ':' + g.animals.aliveCount;
+    // ---- Kayıt ----
+    start('level-1'); clearZombies();
+    g.player.pos.set(40, 0, 40); g.state = 'playing';
+    out.saved = g.saveGame();
+    g.player.health = 0; g.player.alive = false; g.showEnd(false);
+    g.menuAction('load'); g.state = 'test';
+    out.loaded = Math.round(g.player.pos.x) === 40 && Math.round(g.player.pos.z) === 40;
+    return out;
+  });
+
+  check('tabanca kafadan tek vuruş', r.pistolHeadshot);
+  check('kova 2 vuruş yutar (3. vuruşta ölür)', r.bucketHeadHits === 3, r.bucketHeadHits);
+  check('sürünen zombi vurulur', r.crawlerHit);
+  check('patlayan zombi kafadan vurulunca patlar', r.exploderHeadshotExplodes);
+  check('silahlı zombi silah düşürür', r.weaponDrop);
+  check('zombi ısırır', r.zombieBites);
+  check('3 benzin dökülür', r.gas === 3, r.gas);
+  check('kaçış başlar', r.escape === 'escaping', r.escape);
+  check('cip sürülür', r.jeepDrives);
+  check('2. bölüm: 3 çocuk takip eder', r.kidsFollow === 3, r.kidsFollow);
+  check('3. bölüm: boss ölünce kapı açılır', r.reactorOpen);
+  check('4. bölüm başlar', r.launchStage === 'reach', r.launchStage);
+  check('uzay istasyonu düşük yerçekimi', r.station === 'StationMission:7', r.station);
+  check('hayatta kal: geyikler', /SurvivalMission:\d+/.test(r.survival) && !r.survival.endsWith(':0'), r.survival);
+  check('kaydet ve kayıttan dön', r.saved && r.loaded);
+  check('sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
+
+  let fail = 0;
+  for (const c of checks) {
+    if (!c.ok) fail++;
+    console.log(`${c.ok ? 'GEÇTİ' : 'KALDI'}  ${c.name}${c.info !== '' ? `  (${c.info})` : ''}`);
+  }
+  console.log(`\n${checks.length - fail}/${checks.length} geçti`);
+  await browser.close();
+  process.exit(fail ? 1 : 0);
+})();
