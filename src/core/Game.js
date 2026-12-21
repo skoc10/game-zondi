@@ -8,7 +8,7 @@ import { SpaceWorld, StaticLighting } from '../world/spaceStation.js';
 import { LAUNCH } from '../world/launchSite.js';
 import { generateLayout, setLayout, shiftPoint } from '../world/layout.js';
 import { resetLayoutConstants, applyLayoutConstants } from '../world/applyLayout.js';
-import { DayNight, NIGHT_START } from '../world/DayNight.js';
+import { DayNight, NIGHT_START, CYCLE } from '../world/DayNight.js';
 import { BOX_GEO } from '../world/materials.js';
 import { Particles } from '../fx/Particles.js';
 import { Sound } from '../audio/Sound.js';
@@ -789,6 +789,15 @@ export class Game {
       if (s.interactPressed) this.vehicles.enter(veh);
       return;
     }
+    // Yatak: akşam ya da gece uyuyup sabaha geç
+    const bed = this.nearBed();
+    if (bed) {
+      const t = ((this.dayNight.time % CYCLE) + CYCLE) % CYCLE;
+      const evening = t >= 195 || this.dayNight.night > 0.3;
+      this.prompt = evening ? { text: 'Yatakta uyu (sabaha kadar)' } : { text: 'Yatak — uyumak için akşamı bekle', noKey: true };
+      if (evening && s.interactPressed) this.trySleep();
+      return;
+    }
     // Taşınabilir eşya: kutu, lastik, sandalye, palet, bariyer, varil
     const prop = this.props.nearest(p.pos, p.forward());
     if (prop) {
@@ -836,6 +845,50 @@ export class Game {
     saveProgress(carry);
     unlockLevel(4, true);
     this.newGame(4, carry, 'space');
+  }
+
+  nearBed() {
+    const p = this.player.pos;
+    return (this.world.beds || []).find((b) => Math.hypot(b.x - p.x, b.z - p.z) < 1.9) || null;
+  }
+
+  // Uyku: yakında zombi yoksa sabaha atla, can dolar, oyun kaydedilir
+  trySleep() {
+    const p = this.player;
+    const block = this.mission && this.mission.saveBlock ? this.mission.saveBlock() : null;
+    if (block) {
+      this.hud.toast('Şimdi uyuyamazsın!');
+      return;
+    }
+    const danger = this.zombies.list.some((z) => z.alive && !z.type.human && (z.alerted || Math.hypot(z.pos.x - p.pos.x, z.pos.z - p.pos.z) < 18));
+    if (danger) {
+      this.hud.toast('Yakında zombiler var, uyuyamazsın!');
+      this.audio.play('empty');
+      return;
+    }
+    this.state = 'sleeping';
+    this.sleepTime = 0;
+    this.audio.stopEngine();
+    document.getElementById('fade').classList.add('show');
+  }
+
+  tickSleep(dt) {
+    this.sleepTime += dt;
+    if (this.sleepTime < 2.2) return;
+    // Sabah oldu
+    const p = this.player;
+    const t = ((this.dayNight.time % CYCLE) + CYCLE) % CYCLE;
+    this.dayNight.time += CYCLE - t + 8;
+    this.nights++;
+    this.wasNight = false;
+    p.health = Math.min(100, p.health + 40);
+    p.stamina = 1;
+    if (this.mission && this.mission.onSleep) this.mission.onSleep();
+    this.state = 'playing';
+    document.getElementById('fade').classList.remove('show');
+    this.hud.banner('GÜNAYDIN!', 3);
+    this.hud.toast('Dinlendin: +40 can');
+    if (writeSave(captureSave(this))) this.hud.flashSave();
   }
 
   // 1. bölümün kaçış araçları ve oyuncuya en yakını
@@ -1107,6 +1160,9 @@ export class Game {
         break;
       case 'escaping':
         this.tickEscape(dt);
+        break;
+      case 'sleeping':
+        this.tickSleep(dt);
         break;
       case 'cinematic':
         if (this.mission && this.mission.cinematic(dt)) this.enterSpace();

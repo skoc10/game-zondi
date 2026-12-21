@@ -5,6 +5,7 @@ import { box, mat, glowMat, part, BOX_GEO } from './materials.js';
 import { buildFacility } from './facility.js';
 import { buildLaunchSite } from './launchSite.js';
 import { buildSurvival, buildLakeDock } from './survival.js';
+import { bigHouse } from './houses.js';
 import { getLayout, offsetAt, insideNewSite, roadPlan, newRects } from './layout.js';
 import { buildVillage, buildBarricade, buildMilitaryBase, buildRunway, buildHideoutBarricades, buildSafeCamp, road, CLEAR_ZONES, BASE, RUNWAY } from './regions.js';
 
@@ -46,6 +47,7 @@ export class World {
     this.turrets = [];
     this.extraClear = [];
     this.waterSources = [];
+    this.beds = [];
     this.campfires = [];
     this.scene = scene;
     this.collision = collision;
@@ -75,10 +77,11 @@ export class World {
     else this.car = null;
     this.buildGasStation();
     this.buildBarn();
-    this.house(-60, -70, 10, 8, 3.4, 'e', '#c9b79c', '#5d4037');
-    this.house(-38, -28, 9, 8, 3.4, 'e', '#a1887f', '#3e2723');
-    this.house(48, 32, 10, 9, 3.4, 'w', '#b0bec5', '#455a64');
-    this.house(71, -12, 9, 8, 3.4, 'w', '#d7ccc8', '#6d4c41');
+    // Büyük, iki odalı, eşyalı evler (yatakta uyunur)
+    bigHouse(this, -60, -70, 'e', '#c9b79c', '#5d4037');
+    bigHouse(this, -38, -28, 'e', '#a1887f', '#3e2723');
+    bigHouse(this, 48, 32, 'w', '#b0bec5', '#455a64');
+    bigHouse(this, 71, -12, 'w', '#d7ccc8', '#6d4c41');
     this.house(-20, 76, 5, 5, 2.8, 's', '#8d6e63', '#4e342e');
     this.buildWrecks();
     buildVillage(this);
@@ -186,7 +189,7 @@ export class World {
         t.z += off.dz;
       }
     }
-    for (const w of [...this.waterSources, ...this.campfires]) {
+    for (const w of [...this.waterSources, ...this.campfires, ...this.beds]) {
       const off = offsetAt(w.x, w.z);
       if (off) {
         w.x += off.dx;
@@ -419,7 +422,8 @@ export class World {
       [-125, 13], [-125.8, 13.9], [-160, 30.5], [-190, 40], [20, -150], [21, -151], [90, -150],
       [110, 90], [-100, 130], [-40, -150], [180, 60], [70, -95], [71, -96],
     ];
-    for (const [x, z] of spots) this.addBarrel(x, z);
+    // Binaların içine düşen noktalar atlanır
+    for (const [x, z] of spots) if (!this.collision.blockedAt(x, z, 0.5, 1)) this.addBarrel(x, z);
   }
 
   // military: yeşil askeri sandık, daha iyi eşya çıkar
@@ -450,7 +454,7 @@ export class World {
       [120, 60], [170, 92], [-200, 150], [-95, -130], [60, 180], [200, 30], [-60, -190],
       [100, -40], [-110, -100], [140, -40], [30, 200],
     ];
-    for (const [x, z] of spots) this.addCrate(x, z);
+    for (const [x, z] of spots) if (!this.collision.blockedAt(x, z, 0.6, 1)) this.addCrate(x, z);
   }
 
   isFree(x, z, r) {

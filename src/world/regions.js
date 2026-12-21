@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { boxFromBase } from '../core/Collision.js';
 import { box, mat, glowMat, part } from './materials.js';
+import { furnishSmall } from './houses.js';
 
 // Büyük haritadaki yeni bölgeler: köy, kuzey barikatı, terk edilmiş askeri üs, uçak pisti.
 
@@ -93,7 +94,10 @@ export function buildVillage(world) {
     [-182, 7, 's', '#bcaaa4', '#5d4037'], [-118, 33, 'n', '#9e9480', '#4e342e'],
   ];
   // Kapılar yola bakar: yolun güneyindekiler kuzeye (n), kuzeyindekiler güneye (s)
-  for (const [x, z, , wall, roof] of houses) world.house(x, z, 10, 8, 3.4, z < 20 ? 's' : 'n', wall, roof);
+  for (const [x, z, , wall, roof] of houses) {
+    world.house(x, z, 10, 8, 3.4, z < 20 ? 's' : 'n', wall, roof);
+    furnishSmall(world, x, z, 10, 8, z < 20 ? 's' : 'n');
+  }
   // Cami/kilise gibi yüksek bina
   world.house(-170, -14, 9, 9, 6, 'n', '#e0dccf', '#455a64');
   world.block(-174, 0, -18, 2, 12, 2, '#e0dccf');

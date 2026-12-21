@@ -191,6 +191,13 @@ export class SurvivalMission {
     }
   }
 
+  // Uyku 8 saat sürer: acıkır ve susarsın
+  onSleep() {
+    this.hunger = Math.max(5, this.hunger - 20);
+    this.thirst = Math.max(5, this.thirst - 25);
+    this.elapsed += 120;
+  }
+
   addMeat(n) {
     const room = MAX_MEAT - this.raw - this.cooked;
     const add = Math.max(0, Math.min(n, room));

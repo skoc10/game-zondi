@@ -16,10 +16,10 @@ export const SITES = [
   { id: 'farm', rect: [-80, 22, -30, 64], door: [-32, 42] },
   { id: 'gas', rect: [2, -62, 46, -30], door: [4, -45] },
   { id: 'start', rect: [-14, -14, 14, 14], door: [0, 12] },
-  { id: 'house1', rect: [-68, -78, -52, -62], door: [-51, -70] },
-  { id: 'house2', rect: [-46, -35, -30, -21], door: [-29, -28] },
-  { id: 'house3', rect: [40, 25, 56, 39], door: [39, 32] },
-  { id: 'house4', rect: [63, -19, 79, -5], door: [62, -12] },
+  { id: 'house1', rect: [-71, -81, -49, -59], door: [-48, -70] },
+  { id: 'house2', rect: [-49, -39, -27, -17], door: [-26, -28] },
+  { id: 'house3', rect: [37, 21, 59, 43], door: [36, 32] },
+  { id: 'house4', rect: [60, -23, 82, -1], door: [59, -12] },
   { id: 'house5', rect: [-25, 71, -15, 81], door: [-20, 82] },
 ];
 
