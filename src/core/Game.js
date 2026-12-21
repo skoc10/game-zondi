@@ -29,6 +29,7 @@ import { StationMission } from '../levels/StationMission.js';
 import { SurvivalMission } from '../levels/SurvivalMission.js';
 import { SURVIVAL_LEVEL, loadRecord, formatSurvival } from '../levels/survivalLogic.js';
 import { AnimalManager } from '../entities/Animals.js';
+import { GEAR, GEAR_SLOTS, SLOT_NAMES, BAG_MAX, FLASH_LEVELS, gearStats, equip, unequip, dropFromBag, pickUpGear } from '../player/gear.js';
 import { loadProgress, saveProgress, LAST_LEVEL, unlockLevel, isUnlocked } from './Progress.js';
 import { applyLoadout } from '../levels/loadouts.js';
 import { loadSave, writeSave, clearSave, saveMatches, saveBlockReason, captureSave, applySave } from './SaveGame.js';
@@ -132,7 +133,10 @@ export class Game {
     if (level === 1) GAS_SPOTS.forEach((s, i) => this.pickups.spawn('gas', s.x, s.z, { spot: i }));
     // Uzayda zombi doğurucu yok
     if (space) this.spawner.disabled = true;
-    else this.spawner.populate();
+    else {
+      this.spawner.populate();
+      this.scatterGear();
+    }
     this.gasDelivered = 0;
     this.pour = 0;
     this.shake = 0;
@@ -188,6 +192,7 @@ export class Game {
     } else {
       applyLoadout(level, this.inventory, this.player, sub);
     }
+    this.applyGear();
     if (this.mission) {
       this.mission.start();
     } else {
@@ -240,6 +245,7 @@ export class Game {
     this.hud.show(true);
     document.getElementById('fade').classList.remove('show');
     applySave(this, save);
+    this.applyGear();
     this.hud.banner('KAYITTAN DEVAM', 2.5);
     if (this.input.lastDevice === 'kbm') this.input.requestLock();
     this.audio.resume();
@@ -349,6 +355,11 @@ export class Game {
         if (save) this.loadGame(save);
         break;
       }
+      case 'inventory':
+        // Duraklat menüsünden envantere
+        this.state = 'playing';
+        this.openInventory();
+        break;
       case 'save':
         if (this.state === 'paused') {
           this.state = 'playing';
@@ -364,6 +375,7 @@ export class Game {
         this.menu.open('menu-levels', 'back');
         break;
       case 'resume':
+      case 'inv-close':
         this.resume();
         break;
       case 'settings':
@@ -395,6 +407,10 @@ export class Game {
         break;
       default:
         // Bölüm seçimi: level-1 … level-4
+        if (action.startsWith('gear-')) {
+          this.gearAction(action);
+          break;
+        }
         if (action.startsWith('level-')) {
           const sub = action === 'level-4s' ? 'space' : null;
           const level = parseInt(action.slice(6), 10);
@@ -455,6 +471,11 @@ export class Game {
       this.hud.toast('Patlayan kafa düştü — al ve fırlat!');
     }
     if (z.typeKey === 'armored' && chance(0.45)) this.pickups.spawn('armor', x + off(), zz + off());
+    // Zombilerin üstündeki eşyalar
+    if (z.typeKey === 'bucket' && chance(0.4)) this.spawnGear(x + off(), zz + off(), 'bucket');
+    if (z.typeKey === 'cone' && chance(0.45)) this.spawnGear(x + off(), zz + off(), 'cone');
+    if ((z.typeKey === 'soldier' || z.typeKey === 'armored') && chance(0.18)) this.spawnGear(x + off(), zz + off(), pickWeighted([['helmet', 3], ['military', 1], ['armyPants', 1], ['armyBoots', 1]]));
+    if (!z.type.human && !z.type.alien && !z.weapon && chance(0.04)) this.spawnGear(x + off(), zz + off());
     if (z.typeKey === 'soldier' && chance(0.3)) this.pickups.spawn('armor', x + off(), zz + off());
     if (z.typeKey === 'big') {
       this.pickups.spawn('ammo', x + off(), zz + off());
@@ -474,16 +495,128 @@ export class Game {
     this.hud.toast('Geyik vuruldu! Eti al.');
   }
 
+  // Rastgele ya da belirli bir giyilebilir eşya bırak
+  spawnGear(x, z, id = null, persist = false) {
+    const ids = Object.keys(GEAR);
+    const gear = id || ids[Math.floor(Math.random() * ids.length)];
+    return this.pickups.spawn('gear', x, z, { gear, persist });
+  }
+
+  // Bölüm başında haritaya serpiştirilen kıyafet ve fenerler
+  scatterGear(count = 8) {
+    for (let k = 0, made = 0; k < 200 && made < count; k++) {
+      const x = rand(-200, 200);
+      const z = rand(-200, 200);
+      if (this.collision.blockedAt(x, z, 1, 2)) continue;
+      if (made === 0) this.pickups.spawn('flashlight', x, z, { level: 2, persist: true });
+      else this.spawnGear(x, z, made === 1 ? 'headlamp' : null, true);
+      made++;
+    }
+  }
+
+  // Giyilen eşyaların etkisi: hasar azaltma, hız, dayanıklılık, kafa feneri, kol rengi
+  applyGear() {
+    const inv = this.inventory;
+    const st = gearStats(inv.gear.equipped);
+    const p = this.player;
+    p.gearDR = st.dr;
+    p.gearSpeed = st.speed;
+    p.gearStamina = st.stamina;
+    p.hasHeadlamp = st.headlamp;
+    p.flashLevel = inv.flashLevel;
+    const top = GEAR[inv.gear.equipped.top];
+    this.weapons.sleeveMat.color.set(top ? top.color : '#4e5b31');
+    const vis = document.getElementById('bucket-view');
+    if (vis) vis.style.opacity = String(st.vision);
+  }
+
+  openInventory() {
+    if (this.state !== 'playing') return;
+    this.state = 'paused';
+    this.audio.stopEngine();
+    this.input.exitLock();
+    this.menuReturn = 'menu-inventory';
+    this.renderInventory();
+    this.menu.open('menu-inventory', 'resume');
+  }
+
+  renderInventory() {
+    const inv = this.inventory;
+    const gear = inv.gear;
+    const st = gearStats(gear.equipped);
+    const esc = (t) => String(t).replace(/[<>&]/g, '');
+    const doll = document.getElementById('inv-doll');
+    for (const slot of GEAR_SLOTS) {
+      const g = GEAR[gear.equipped[slot]];
+      const el = doll.querySelector(`[data-slot="${slot}"]`);
+      el.style.background = g ? g.color : 'rgba(255,255,255,0.08)';
+      if (slot === 'shoes') el.style.color = g ? g.color : '';
+      el.classList.toggle('on', !!g);
+    }
+    doll.querySelector('.lamp').style.display = st.headlamp ? '' : 'none';
+    document.getElementById('inv-slots').innerHTML = GEAR_SLOTS.map((slot) => {
+      const id = gear.equipped[slot];
+      const g = GEAR[id];
+      return g
+        ? `<div class="menu-item btn inv-row" data-action="gear-un-${slot}"><span>${SLOT_NAMES[slot]}</span><b>${esc(g.name)}</b><small>${esc(g.desc)}</small><em>Çıkar</em></div>`
+        : `<div class="inv-row empty"><span>${SLOT_NAMES[slot]}</span><b>boş</b></div>`;
+    }).join('');
+    document.getElementById('inv-bag-title').textContent = `Çanta (${gear.bag.length}/${BAG_MAX})`;
+    document.getElementById('inv-bag').innerHTML = gear.bag.length
+      ? gear.bag.map((id, i) => {
+        const g = GEAR[id];
+        return `<div class="inv-bag-item"><div class="menu-item btn inv-row" data-action="gear-eq-${i}"><i style="background:${g.color}"></i><b>${esc(g.name)}</b><small>${SLOT_NAMES[g.slot]} · ${esc(g.desc)}</small><em>Giy</em></div><div class="menu-item btn inv-drop" data-action="gear-drop-${i}">Bırak</div></div>`;
+      }).join('')
+      : '<p class="sub small">Çanta boş. Yerde, sandıklarda ve zombilerin üstünde kıyafet bulabilirsin.</p>';
+    const fl = FLASH_LEVELS[inv.flashLevel];
+    const pct = (v) => `${v >= 0 ? '+' : ''}${Math.round(v * 100)}%`;
+    document.getElementById('inv-stats').innerHTML = [
+      ['Hasar azaltma', `%${Math.round(st.dr * 100)}`],
+      ['Hız', pct(st.speed)],
+      ['Dayanıklılık', pct(st.stamina)],
+      ['Fener', `${fl.name} (${fl.range} m)${st.headlamp ? ' + kafa feneri' : ''}`],
+      ['Silahlar', WEAPONS ? Object.keys(inv.owned).filter((k) => inv.owned[k]).map((k) => WEAPONS[k].name).join(', ') : ''],
+    ].map(([k, v]) => `<span>${k}</span><b>${esc(v)}</b>`).join('');
+  }
+
+  // Envanter eylemleri: kuşan, çıkar, bırak
+  gearAction(action) {
+    const inv = this.inventory;
+    if (action.startsWith('gear-eq-')) {
+      inv.gear = equip(inv.gear, parseInt(action.slice(8), 10));
+      this.audio.play('pickup');
+    } else if (action.startsWith('gear-un-')) {
+      const before = inv.gear;
+      inv.gear = unequip(inv.gear, action.slice(8));
+      if (inv.gear === before) this.hud.toast('Çanta dolu');
+    } else if (action.startsWith('gear-drop-')) {
+      const r = dropFromBag(inv.gear, parseInt(action.slice(10), 10));
+      inv.gear = r.gear;
+      if (r.dropped) {
+        const p = this.player.pos;
+        const f = this.player.forward();
+        this.spawnGear(p.x + f.x * 1.2, p.z + f.z * 1.2, r.dropped);
+      }
+    }
+    this.applyGear();
+    this.renderInventory();
+    this.menu.setFocus(this.menu.focus);
+  }
+
   breakCrate(c) {
     if (!c.alive) return;
     this.world.removeCrate(c);
     this.audio.play('wood', c.pos);
     this.particles.emit({ pos: c.pos.clone().setY(0.6), count: 18, colors: ['#8d6e3f', '#5d4325', '#a1887f'], speed: 5, up: 3, life: 1.1, size: 0.16, gravity: 14 });
     const table = c.military
-      ? [['weapon:rocket', 10], ['weapon:smg', 12], ['weapon:shotgun', 8], ['c4', 18], ['tnt', 14], ['armor', 18], ['ammo', 20], ['grenade', 14]]
-      : [['ammo', 30], ['grenade', 20], ['tnt', 12], ['c4', 10], ['armor', 12], ['medkit', 14]];
+      ? [['weapon:rocket', 10], ['weapon:smg', 12], ['weapon:shotgun', 8], ['c4', 18], ['tnt', 14], ['armor', 18], ['ammo', 20], ['grenade', 14], ['gear:military', 14], ['flashlight', 6]]
+      : [['ammo', 30], ['grenade', 20], ['tnt', 12], ['c4', 10], ['armor', 12], ['medkit', 14], ['gear:any', 18], ['flashlight', 7]];
     const loot = c.loot || pickWeighted(table);
-    if (loot.startsWith('weapon:')) {
+    if (loot.startsWith('gear:')) {
+      this.spawnGear(c.pos.x, c.pos.z, loot === 'gear:military' ? pickWeighted([['helmet', 3], ['military', 2], ['armyPants', 2], ['armyBoots', 2], ['headlamp', 1]]) : null);
+    } else if (loot === 'flashlight') {
+      this.pickups.spawn('flashlight', c.pos.x, c.pos.z, { level: Math.min(3, Math.max(2, this.inventory.flashLevel + 1)) });
+    } else if (loot.startsWith('weapon:')) {
       const weapon = loot.slice(7);
       const [a, b] = DROP_AMMO[weapon];
       this.pickups.spawn('weapon', c.pos.x, c.pos.z, { weapon, ammo: randInt(a, b) * 2 });
@@ -536,6 +669,23 @@ export class Game {
         p.health = Math.min(100, p.health + 45);
         this.hud.toast('+45 can');
         break;
+      case 'gear': {
+        const r = pickUpGear(inv.gear, pk.gear);
+        if (r.result === 'full') return this.hud.toast('Çanta dolu (envanter: I)');
+        inv.gear = r.gear;
+        const g = GEAR[pk.gear];
+        this.hud.toast(r.result === 'equipped' ? `${g.name} giyildi` : `${g.name} çantaya kondu (envanter: ${this.input.lastDevice === 'pad' ? 'D-pad ▼' : this.input.lastDevice === 'touch' ? 'ÇANTA' : 'I'})`);
+        this.applyGear();
+        break;
+      }
+      case 'flashlight': {
+        if (pk.level <= inv.flashLevel) return this.hud.toast('Senin fenerin daha iyi');
+        inv.flashLevel = pk.level;
+        this.applyGear();
+        this.hud.banner(`${FLASH_LEVELS[pk.level].name.toUpperCase()}!`, 1.8);
+        this.hud.toast(`Fener menzili ${FLASH_LEVELS[pk.level].range} m`);
+        break;
+      }
       case 'meat': {
         const n = this.mission && this.mission.addMeat ? this.mission.addMeat(1) : 0;
         if (n <= 0) return this.hud.toast('Daha fazla et taşıyamazsın');
@@ -616,6 +766,8 @@ export class Game {
     switch (pk.type) {
       case 'gas': return p.carryingGas ? 'Önce elindeki bidonu arabaya götür' : null;
       case 'meat': return this.mission && this.mission.meatFull ? 'Daha fazla et taşıyamazsın' : null;
+      case 'flashlight': return pk.level <= inv.flashLevel ? 'Senin fenerin daha iyi' : null;
+      case 'gear': return inv.gear.equipped[GEAR[pk.gear].slot] && inv.gear.bag.length >= BAG_MAX ? 'Çanta dolu' : null;
       case 'armor': return p.armor >= 100 ? 'Zırhın zaten dolu' : null;
       case 'medkit': return p.health >= 100 ? 'Canın zaten dolu' : null;
       case 'grenade':
@@ -713,6 +865,10 @@ export class Game {
       this.hud.banner('ŞAFAK SÖKTÜ', 3);
     }
     if (s.save) this.saveGame();
+    if (s.inventory) {
+      this.openInventory();
+      return;
+    }
     if (this.mission && this.mission.onInput) this.mission.onInput(s);
     if (s.flashlight && this.player.alive) {
       this.player.flashOn = !this.player.flashOn;
@@ -815,6 +971,7 @@ export class Game {
         if (this.mission && this.mission.cinematic(dt)) this.enterSpace();
         break;
       case 'paused':
+        if (s.inventory && this.menu.current === 'menu-inventory') this.resume();
         // Kolda Start ile devam (klavyede fare kilidi için tıklama gerekir)
         if (s.pause && this.input.lastDevice === 'pad') this.resume();
         break;

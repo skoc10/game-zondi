@@ -1,4 +1,5 @@
 import { WEAPONS, SLOTS, GUNS, ITEM_MAX } from '../weapons/weaponData.js';
+import { emptyGear, sanitizeGear, FLASH_LEVELS } from './gear.js';
 
 export class Inventory {
   constructor() {
@@ -12,13 +13,16 @@ export class Inventory {
     this.counts = { grenade: 0, head: 0, tnt: 0, c4: 0 };
     this.throwKind = 'grenade';
     this.active = 0;
+    // Giyilen ekipman ve çanta; fener seviyesi
+    this.gear = emptyGear();
+    this.flashLevel = 1;
   }
 
   // Bölümler arası taşıma
   serialize() {
     return JSON.parse(JSON.stringify({
       owned: this.owned, mag: this.mag, reserve: this.reserve, counts: this.counts,
-      throwKind: this.throwKind, active: this.active,
+      throwKind: this.throwKind, active: this.active, gear: this.gear, flashLevel: this.flashLevel,
     }));
   }
 
@@ -41,6 +45,8 @@ export class Inventory {
     }
     if (data.throwKind === 'head' || data.throwKind === 'grenade') this.throwKind = data.throwKind;
     if (Number.isInteger(data.active)) this.active = data.active;
+    this.gear = sanitizeGear(data.gear);
+    if (FLASH_LEVELS[data.flashLevel]) this.flashLevel = data.flashLevel;
     this.ensureValid();
   }
 

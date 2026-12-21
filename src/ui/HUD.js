@@ -210,6 +210,11 @@ export class HUD {
     const spread = 1 + p.speed * 0.6 + (p.onGround ? 0 : 6) - g.weapons.aim * 4;
     this.el.crosshair.style.setProperty('--gap', `${Math.max(3, 6 + spread)}px`);
     this.el.crosshair.classList.toggle('melee', id === 'crowbar');
+    // Hedefte kırmızı; ateşli silahla nişan alınca kırmızı nokta + halka
+    const w = g.weapons;
+    this.el.crosshair.classList.toggle('target', !!w.onTarget);
+    this.el.crosshair.classList.toggle('head', w.onTarget === 'head');
+    this.el.crosshair.classList.toggle('ads', w.aim > 0.6 && ['pistol', 'shotgun', 'smg', 'rocket', 'laser'].includes(id));
     // Araçta nişangah sadece silahlı araçlarda
     this.el.crosshair.style.display = !veh || veh.typeKey === 'tank' || veh.typeKey === 'heli' ? '' : 'none';
 

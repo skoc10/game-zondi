@@ -85,7 +85,7 @@ export class Input {
       moveX: 0, moveY: 0, lookX: 0, lookY: 0,
       fire: false, firePressed: false, aim: false, sprint: false,
       interact: false, interactPressed: false,
-      jump: false, reload: false, flashlight: false, save: false, eat: false, drink: false,
+      jump: false, reload: false, flashlight: false, save: false, eat: false, drink: false, inventory: false,
       next: false, prev: false, slot: -1, detonate: false, pause: false,
       menuUp: false, menuDown: false, menuLeft: false, menuRight: false,
       confirm: false, back: false,
@@ -134,6 +134,7 @@ export class Input {
     s.reload = kp.has('KeyR');
     s.flashlight = kp.has('KeyF');
     s.save = kp.has('KeyK');
+    s.inventory = kp.has('KeyI') || kp.has('Tab');
     s.eat = kp.has('KeyH');
     s.drink = kp.has('KeyJ');
     s.detonate = kp.has('KeyG');
@@ -179,6 +180,7 @@ export class Input {
       s.reload = s.reload || this.padPressed(BTN.B);
       s.flashlight = s.flashlight || this.padPressed(BTN.Y);
       s.save = s.save || this.padPressed(BTN.BACK);
+      s.inventory = s.inventory || this.padPressed(BTN.DOWN);
       s.eat = s.eat || this.padPressed(BTN.LEFT);
       s.drink = s.drink || this.padPressed(BTN.RIGHT);
       s.next = s.next || this.padPressed(BTN.RB);

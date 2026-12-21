@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp } from '../core/math.js';
 import { applyPlayerDamage, PLAYER_TOUGHNESS } from '../core/combat.js';
 import { MAP_HALF, PLAYER_START } from '../world/World.js';
+import { FLASH_LEVELS } from './gear.js';
 
 const EYE = 1.65;
 const RADIUS = 0.4;
@@ -29,6 +30,13 @@ export class Player {
     this.flashlight.target.position.set(0, -0.3, -10);
     camera.add(this.flashlight);
     camera.add(this.flashlight.target);
+    // Kafa feneri: başın üstünden geniş ışık
+    this.headlamp = new THREE.SpotLight('#fff1c8', 0, 30, 0.75, 0.7, 1.2);
+    this.headlamp.position.set(0, 0.12, 0);
+    this.headlamp.target.position.set(0, -0.6, -8);
+    this.hasHeadlamp = false;
+    camera.add(this.headlamp);
+    camera.add(this.headlamp.target);
     this.reset();
   }
 
@@ -42,6 +50,11 @@ export class Player {
     this.armor = 0;
     this.stamina = 1;
     this.staminaMult = 1; // açlık/susuzlukta yavaş dolar
+    // Ekipman etkileri (Game.applyGear ayarlar)
+    this.gearDR = 0;
+    this.gearSpeed = 0;
+    this.gearStamina = 0;
+    this.flashLevel = 1;
     this.alive = true;
     this.onGround = true;
     this.carryingGas = false;
@@ -92,8 +105,8 @@ export class Player {
     const wantSprint = s.sprint && moving && s.moveY > 0.2 && !this.carryingGas;
     const canSprint = wantSprint && this.stamina > 0.05;
     if (canSprint) this.stamina = Math.max(0, this.stamina - dt * 0.22);
-    else this.stamina = Math.min(1, this.stamina + dt * (moving ? 0.12 : 0.25) * this.staminaMult);
-    let speed = canSprint ? SPRINT : WALK;
+    else this.stamina = Math.min(1, this.stamina + dt * (moving ? 0.12 : 0.25) * this.staminaMult * (1 + this.gearStamina));
+    let speed = (canSprint ? SPRINT : WALK) * (1 + this.gearSpeed);
     if (this.carryingGas) speed *= 0.72;
 
     const tx = (fx * s.moveY + rx * s.moveX) * speed;
@@ -152,13 +165,19 @@ export class Player {
     this.kick = damp(this.kick, 0, 14, dt);
     this.camera.rotation.set(this.pitch + this.kick + sy * 0.3, this.yaw + sx * 0.3, sx * 0.2, 'YXZ');
 
-    this.flashlight.intensity = this.flashOn ? 2 + 70 * night : 0;
+    // Fener seviyesi menzili, açıyı ve gücü belirler; kafa feneri ayrıca geniş alanı aydınlatır
+    const fl = FLASH_LEVELS[this.flashLevel] || FLASH_LEVELS[1];
+    this.flashlight.distance = fl.range;
+    this.flashlight.angle = fl.angle;
+    this.flashlight.intensity = this.flashOn ? 2 + fl.power * night : 0;
+    this.headlamp.intensity = this.flashOn && this.hasHeadlamp ? 1 + 45 * night : 0;
     this.hurt = Math.max(0, this.hurt - dt * 1.5);
   }
 
   takeDamage(amount, fromPos = null) {
     if (!this.alive || amount <= 0) return;
     amount /= PLAYER_TOUGHNESS;
+    amount *= 1 - this.gearDR;
     const r = applyPlayerDamage(this.health, this.armor, amount);
     this.health = r.health;
     this.armor = r.armor;

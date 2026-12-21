@@ -3,6 +3,7 @@ import { WEAPONS, SLOTS, THROWABLES } from './weaponData.js';
 import { WEAPON_MODELS, gasCanModel } from '../world/models.js';
 import { damp, clamp, angleDiff } from '../core/math.js';
 import { settings } from '../core/Settings.js';
+import { handModel, handFlashlight, HAND_POSE, ONE_HANDED } from './hands.js';
 
 const HOLD = new THREE.Vector3(0.28, -0.27, -0.55);
 const tmpV = new THREE.Vector3();
@@ -42,6 +43,15 @@ export class WeaponSystem {
       this.models[id].scale.setScalar(sc);
       this.models[id].position.set(x, y, z);
     }
+    // Eller: silaha göre bir ya da iki el; tek elli silahta sol elde fener
+    this.sleeveMat = new THREE.MeshLambertMaterial({ color: '#4e5b31' });
+    this.handR = handModel(this.sleeveMat, 1);
+    this.handL = handModel(this.sleeveMat, -1);
+    this.holder.add(this.handR, this.handL);
+    this.torch = handFlashlight(this.sleeveMat);
+    this.torch.position.set(-0.3, -0.25, -0.5);
+    this.torch.rotation.set(0.08, -0.12, 0.1);
+    this.vmScene.add(this.torch);
     this.gasCan = gasCanModel();
     this.gasCan.position.set(-0.35, -0.42, -0.6);
     this.gasCan.rotation.set(0.1, 0.4, 0);
@@ -447,6 +457,14 @@ export class WeaponSystem {
     if (modelId !== this.shown) {
       for (const [k, m] of Object.entries(this.models)) m.visible = k === modelId;
       this.shown = modelId;
+      const pose = HAND_POSE[modelId] || {};
+      for (const [hand, p] of [[this.handR, pose.R], [this.handL, pose.L]]) {
+        hand.visible = !!p;
+        if (p) {
+          hand.position.set(p[0], p[1], p[2]);
+          hand.rotation.set(p[3], p[4], p[5]);
+        }
+      }
     }
     this.switchAnim = Math.max(0, this.switchAnim - dt * 2.2);
     this.kick = damp(this.kick, 0, 18, dt);
@@ -490,6 +508,16 @@ export class WeaponSystem {
       h.position.y += t * 0.1;
     }
     h.rotation.set(rx, ry, rz);
+    // Sol elde fener (tek elli silahlar); benzin taşırken sol el bidonu tutar
+    const torch = ONE_HANDED.has(modelId) && !player.carryingGas;
+    this.torch.visible = torch;
+    if (torch) {
+      this.torch.position.set(-0.3 + this.sway.x * 0.6 + Math.cos(bp + 1) * 0.015 * bob, -0.25 + Math.abs(Math.sin(bp)) * 0.02 * bob - this.switchAnim * 0.3 + this.sway.y * 0.6, -0.5);
+      this.torch.userData.lens.material.emissiveIntensity = player.flashOn ? 3 : 0;
+    }
+    // Işık feneri tutan elden çıkar
+    if (torch) player.flashlight.position.set(-0.22, -0.2, -0.3);
+    else player.flashlight.position.set(0.2, -0.15, 0.1);
     this.gasCan.visible = player.carryingGas;
     this.gasCan.position.y = -0.42 + Math.abs(Math.sin(bp)) * 0.03 * bob;
 
@@ -508,6 +536,17 @@ export class WeaponSystem {
     const night = g.dayNight.night;
     this.vmHemi.intensity = 1.5 * (1 - night) + 0.08 + (player.flashOn ? night * 0.9 : 0);
     this.vmDir.intensity = 1 * (1 - night) + (player.flashOn ? night * 0.6 : 0);
+
+    // Nişangah hedef bilgisi: duvar arkası sayılmaz
+    this.onTarget = null;
+    if (player.alive && !player.vehicle) {
+      const eye = player.eye;
+      const fwd = player.forward();
+      const wh = g.collision.raycast(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, 90);
+      const zh = g.zombies.raycast(eye, fwd, wh ? wh.t : 90);
+      if (zh) this.onTarget = zh.part === 'head' ? 'head' : 'body';
+      else if (g.animals && g.animals.raycast(eye, fwd, wh ? wh.t : 90)) this.onTarget = 'body';
+    }
 
     // Nişan: görüş açısı daralır
     g.camera.fov = 75 - this.aim * 17;

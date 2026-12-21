@@ -210,3 +210,48 @@ body.touch #child-rows .bar label { width: 46px; font-size: 10px; }
 body.touch #veh-speed { font-size: 18px; margin-bottom: 0; }
 body.touch #veh-name { font-size: 12px; }
 body.touch #vehicle-panel .bar { margin: 1px 0; }
+
+/* Nişangah: merkez nokta, hedefte kırmızı, nişan alınca kırmızı nokta ve halka */
+#crosshair .dot { position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.95); box-shadow: 0 0 2px #000; }
+#crosshair .ring { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border: 2px solid rgba(255, 60, 60, 0.85); border-radius: 50%; opacity: 0; transform: scale(1.6); transition: opacity 0.12s, transform 0.12s; box-shadow: 0 0 3px #000; }
+#crosshair i { transition: background 0.08s; }
+#crosshair.target i, #crosshair.target .dot { background: #ff5252; }
+#crosshair.head .dot { background: #ffeb3b; width: 6px; height: 6px; left: -3px; top: -3px; }
+#crosshair.ads i { opacity: 0; }
+#crosshair.ads .dot { background: #ff1744; width: 5px; height: 5px; left: -2.5px; top: -2.5px; box-shadow: 0 0 6px #ff1744; }
+#crosshair.ads .ring { opacity: 1; transform: scale(1); }
+#crosshair.melee .dot { opacity: 0.5; }
+
+/* Envanter */
+.inv-box { max-height: 96vh; overflow-y: auto; }
+.inv-layout { display: flex; gap: 18px; align-items: flex-start; text-align: left; }
+#inv-doll { position: relative; width: 110px; height: 210px; flex: none; margin: 4px 8px; }
+#inv-doll > div { position: absolute; left: 50%; transform: translateX(-50%); border-radius: 4px; border: 2px solid rgba(255, 255, 255, 0.15); }
+#inv-doll .d-head { top: 10px; width: 44px; height: 44px; }
+#inv-doll .d-top { top: 58px; width: 64px; height: 66px; }
+#inv-doll .d-top i { position: absolute; top: 0; width: 16px; height: 60px; background: inherit; border-radius: 3px; }
+#inv-doll .d-top i:first-child { left: -20px; } #inv-doll .d-top i:last-child { right: -20px; }
+#inv-doll .d-bottom { top: 126px; width: 56px; height: 18px; }
+#inv-doll .d-bottom i { position: absolute; top: 14px; width: 24px; height: 44px; background: inherit; border-radius: 3px; }
+#inv-doll .d-bottom i:first-child { left: 0; } #inv-doll .d-bottom i:last-child { right: 0; }
+#inv-doll .d-shoes { top: 188px; width: 66px; height: 14px; border: none; background: none !important; }
+#inv-doll .d-shoes i { position: absolute; top: 0; width: 28px; height: 14px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); }
+#inv-doll .d-shoes.on i { background: currentColor; }
+#inv-doll .d-shoes i:first-child { left: 0; } #inv-doll .d-shoes i:last-child { right: 0; }
+#inv-doll .lamp { top: 0; width: 70px; height: 40px; border: none; background: radial-gradient(ellipse at center bottom, rgba(255, 230, 120, 0.7), transparent 70%); }
+.inv-right { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.inv-row { display: grid; grid-template-columns: 80px 1fr auto; gap: 2px 10px; align-items: center; padding: 6px 10px; text-align: left; font-size: 14px; }
+.inv-row span { opacity: 0.7; font-size: 12px; }
+.inv-row small { grid-column: 2; opacity: 0.65; font-size: 11px; }
+.inv-row em { grid-row: 1 / 3; grid-column: 3; font-style: normal; color: #9cff57; font-size: 12px; }
+.inv-row.empty { opacity: 0.45; border: 1px dashed rgba(255, 255, 255, 0.2); border-radius: 6px; }
+.inv-row i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+#inv-bag .inv-row { grid-template-columns: 18px 1fr auto; }
+.inv-bag-item { display: flex; gap: 6px; margin-bottom: 6px; }
+.inv-bag-item .inv-row { flex: 1; }
+.inv-drop { padding: 6px 10px; font-size: 12px; display: flex; align-items: center; }
+#inv-stats { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 13px; background: rgba(0, 0, 0, 0.3); padding: 8px 12px; border-radius: 6px; }
+#inv-stats b { color: #fff59d; }
+#inv-bag-title { color: #9cff57; text-align: left; margin-top: 6px; font-size: 16px; }
+/* Kova: görüş daralır */
+#bucket-view { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 55% 45% at center, transparent 60%, rgba(40, 45, 50, 0.95) 100%); }
