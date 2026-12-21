@@ -72,6 +72,7 @@ export function captureSave(g) {
   return {
     level: g.level,
     sub: g.sub || null,
+    seed: g.seed || 0,
     savedAt: Date.now(),
     player: {
       x: round(p.pos.x), y: round(p.pos.y), z: round(p.pos.z), yaw: round(p.yaw), pitch: round(p.pitch),

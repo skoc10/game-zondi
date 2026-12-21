@@ -3,7 +3,9 @@ import { FACILITY, openReactorDoor } from '../world/facility.js';
 import { BOMB_TIME, SAFE_DIST, PLANT_TIME, survivesNuke, summonWaves, reactorStage } from './reactorLogic.js';
 import { updateTurrets } from './RescueMission.js';
 import { rand } from '../core/math.js';
+import { shiftPoint } from '../world/layout.js';
 
+// Güvenli kamp (rastgele haritada kampla birlikte taşınır)
 const CAMP = { x: 2, z: 174 };
 
 // 3. bölüm: salgının başladığı nükleer tesis. Dr. Kaos'u durdur, reaktöre bombayı kur, kaç.
@@ -26,6 +28,9 @@ export class ReactorMission {
     this.sirenTimer = 0;
     this.extraSpawn = 0;
     this.blink = 0;
+    const [cx, cz] = shiftPoint(2, 174);
+    CAMP.x = cx;
+    CAMP.z = cz;
   }
 
   start() {
@@ -33,6 +38,9 @@ export class ReactorMission {
     g.dayNight.time = 35;
     g.wasNight = false;
     const F = FACILITY;
+    const [cx, cz] = shiftPoint(2, 174);
+    CAMP.x = cx;
+    CAMP.z = cz;
     g.player.pos.set(CAMP.x, 0, CAMP.z);
     g.player.yaw = Math.atan2(-(F.reactor.x - CAMP.x), -(F.reactor.z - CAMP.z));
     this.spawnEnemies();
@@ -111,7 +119,23 @@ export class ReactorMission {
           : [{ key: 'facility', x: F.minX, z: F.gateZ, label: 'TESİS', cls: 'gas' }];
       }
       case 'plant': return [{ key: 'reactor', x: F.reactor.x - F.reactor.w / 2, z: F.reactor.z, label: 'REAKTÖR', cls: 'gas' }];
-      case 'escape': return [{ key: 'camp', x: CAMP.x, z: CAMP.z, label: 'KAMP', cls: 'safe' }];
+      case 'escape': {
+        // Kamp patlama yarıçapının içindeyse pusula yarıçapın dışındaki bir noktayı gösterir
+        const C = F.core;
+        const dc = Math.hypot(CAMP.x - C.x, CAMP.z - C.z);
+        if (dc >= SAFE_DIST + 15) return [{ key: 'camp', x: CAMP.x, z: CAMP.z, label: 'KAMP', cls: 'safe' }];
+        let dx = CAMP.x - C.x;
+        let dz = CAMP.z - C.z;
+        if (dc < 1) {
+          dx = -C.x;
+          dz = -C.z;
+        }
+        const len = Math.hypot(dx, dz) || 1;
+        const k = SAFE_DIST + 25;
+        const x = Math.max(-210, Math.min(210, C.x + (dx / len) * k));
+        const z = Math.max(-210, Math.min(210, C.z + (dz / len) * k));
+        return [{ key: 'safe-dist', x, z, label: 'GÜVENLİ MESAFE', cls: 'safe' }];
+      }
       default: return [];
     }
   }

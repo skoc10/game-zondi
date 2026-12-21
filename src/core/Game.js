@@ -6,6 +6,8 @@ import { World, GAS_SPOTS, CAR_POS, GAS_REQUIRED } from '../world/World.js';
 import { destroyPylon } from '../world/facility.js';
 import { SpaceWorld, StaticLighting } from '../world/spaceStation.js';
 import { LAUNCH } from '../world/launchSite.js';
+import { generateLayout, setLayout, shiftPoint } from '../world/layout.js';
+import { resetLayoutConstants, applyLayoutConstants } from '../world/applyLayout.js';
 import { DayNight, NIGHT_START } from '../world/DayNight.js';
 import { BOX_GEO } from '../world/materials.js';
 import { Particles } from '../fx/Particles.js';
@@ -98,7 +100,8 @@ export class Game {
   }
 
   // sub 'space': 4. bölümün uzay istasyonu sahnesi
-  buildScene(level = 1, sub = null) {
+  // seed: rastgele haritanın tohumu (0 = özgün harita)
+  buildScene(level = 1, sub = null, seed = this.newSeed()) {
     if (this.mission) this.mission.dispose();
     this.mission = null;
     this.children = [];
@@ -112,7 +115,12 @@ export class Game {
     this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 400);
     this.scene.add(this.camera);
     this.collision = new CollisionWorld();
-    this.world = space ? new SpaceWorld(this.scene, this.collision, level) : new World(this.scene, this.collision, level);
+    // Harita yerleşimi: özgün sabitlere dön, yeni yerleşimi kur, dünyayı kur ve sabitleri taşı
+    this.seed = space ? 0 : seed;
+    resetLayoutConstants();
+    setLayout(space ? null : generateLayout(this.seed, level));
+    this.world = space ? new SpaceWorld(this.scene, this.collision, level) : new World(this.scene, this.collision, level, this.seed);
+    if (!space) applyLayoutConstants();
     this.dayNight = space ? new StaticLighting(this.scene) : new DayNight(this.scene);
     this.particles = new Particles(this.scene);
     this.player = new Player(this.camera, this.collision, this.audio);
@@ -127,7 +135,7 @@ export class Game {
     // 2. bölümde mavi araba sürülebilir araç olarak gelir
     const extra = {
       2: [['sedan', CAR_POS.x, CAR_POS.z, 0]],
-      3: [['sedan', 7, 174, Math.PI / 2], ['jeep', -6, 176, Math.PI / 2]],
+      3: [['sedan', ...shiftPoint(7, 174), Math.PI / 2], ['jeep', ...shiftPoint(-6, 176), Math.PI / 2]],
       4: [['jeep', LAUNCH.start.x + 4, LAUNCH.start.z + 4, Math.PI / 2]],
     }[level] || [];
     this.vehicles = new VehicleManager(this, space ? [] : extra, !space);
@@ -154,6 +162,11 @@ export class Game {
     else if (level === 4) this.mission = space ? new StationMission(this) : new LaunchMission(this);
     else if (level === SURVIVAL_LEVEL) this.mission = new SurvivalMission(this);
     if (this.weapons) this.resize();
+  }
+
+  // Her doğuşta farklı harita; testlerde fixedLayout ile özgün harita
+  newSeed() {
+    return this.fixedLayout ? 0 : 1 + Math.floor(Math.random() * 2147483000);
   }
 
   enterMenuBackground() {
@@ -242,7 +255,7 @@ export class Game {
   loadGame(save) {
     this.enterFullscreen();
     this.audio.stopEngine();
-    this.buildScene(save.level, save.sub || null);
+    this.buildScene(save.level, save.sub || null, Number.isInteger(save.seed) ? save.seed : 0);
     this.state = 'playing';
     this.menu.close();
     this.hud.show(true);

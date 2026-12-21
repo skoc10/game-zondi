@@ -1,6 +1,7 @@
 import { pickWeighted, rand, chance } from '../core/math.js';
 import { MAP_HALF, CAR_POS } from '../world/World.js';
-import { BASE, VILLAGE, BARRICADE_Z } from '../world/regions.js';
+import { BASE } from '../world/regions.js';
+import { shiftPoint } from '../world/layout.js';
 
 // Zombi doğurucu: zamanla zorlaşır, gece iki kat hızlı.
 export class Spawner {
@@ -84,31 +85,34 @@ export class Spawner {
   // Başlangıçta haritaya serpiştirilmiş zombiler
   populate() {
     const z = this.zombies;
-    // Erken silah bulmak için yakında tabancalı bir zombi
-    z.spawn('gunner', 9, -24, { weapon: 'pistol' });
-    z.spawn('normal', -12, 10);
-    z.spawn('normal', 13, -14);
-    z.spawn('small', -8, -30);
+    // Özgün haritadaki noktalar; rastgele haritada bölgeleriyle birlikte taşınır
     const spots = [
+      [9, -24, 'gunner'], [-12, 10, 'normal'], [13, -14, 'normal'], [-8, -30, 'small'],
       [24, -48, 'normal'], [30, -36, 'gunner'], [-50, 40, 'normal'], [-58, 35, 'normal'],
       [-60, -66, 'normal'], [-38, -22, 'small'], [48, 26, 'normal'], [68, -18, 'gunner'],
       [-22, 70, 'normal'], [5, -80, 'normal'], [-80, 10, 'normal'], [80, 60, 'normal'],
       [40, -90, 'exploder'], [-70, -40, 'normal'], [20, 80, 'normal'],
     ];
-    // Köy, barikat ve askeri üs
-    const bx = BASE.x;
-    const bz = BASE.z;
+    // Köy, barikat ve askeri üs (özgün koordinatlar)
+    const vx = -150;
+    const vz = 20;
+    const bx = 150;
+    const bz = -150;
+    const BZ = 160;
     spots.push(
-      [VILLAGE.x + 20, VILLAGE.z, 'normal'], [VILLAGE.x - 5, VILLAGE.z + 6, 'normal'], [VILLAGE.x - 25, VILLAGE.z - 4, 'gunner'],
-      [VILLAGE.x + 8, VILLAGE.z - 10, 'small'], [VILLAGE.x - 30, VILLAGE.z + 10, 'exploder'], [VILLAGE.x - 15, VILLAGE.z - 30, 'normal'],
-      [4, BARRICADE_Z - 6, 'normal'], [-6, BARRICADE_Z + 10, 'soldier'], [10, BARRICADE_Z + 12, 'normal'],
+      [vx + 20, vz, 'normal'], [vx - 5, vz + 6, 'normal'], [vx - 25, vz - 4, 'gunner'],
+      [vx + 8, vz - 10, 'small'], [vx - 30, vz + 10, 'exploder'], [vx - 15, vz - 30, 'normal'],
+      [4, BZ - 6, 'normal'], [-6, BZ + 10, 'soldier'], [10, BZ + 12, 'normal'],
       [bx - 30, bz, 'soldier'], [bx, bz - 20, 'soldier'], [bx + 20, bz + 10, 'soldier'], [bx + 10, bz + 30, 'armored'],
       [bx - 20, bz + 30, 'normal'], [bx + 5, bz + 5, 'big'],
       [120, -80, 'normal'], [170, -80, 'normal'], [-60, 150, 'normal'], [-120, -120, 'normal'], [150, 88, 'normal'],
     );
-    for (const [x, zz, type] of spots) {
+    for (const [x0, zz0, type] of spots) {
+      const [x, zz] = shiftPoint(x0, zz0);
+      if (this.collision.blockedAt(x, zz, 0.6, 2)) continue;
       const opts = {};
-      if (type === 'gunner') opts.weapon = chance(0.6) ? 'pistol' : 'shotgun';
+      // Başlangıç yakınındaki ilk silahlı zombi hep tabancalı (erken silah)
+      if (type === 'gunner') opts.weapon = x0 === 9 || chance(0.6) ? 'pistol' : 'shotgun';
       if (type === 'soldier') opts.weapon = chance(0.6) ? 'smg' : 'shotgun';
       z.spawn(type, x, zz, opts);
     }

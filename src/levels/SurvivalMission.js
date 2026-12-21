@@ -5,8 +5,8 @@ import {
 } from './survivalLogic.js';
 import { rand } from '../core/math.js';
 import { glyph } from '../core/Gamepad.js';
+import { PLAYER_START } from '../world/World.js';
 
-const START = { x: -100, z: 34 };
 const MAX_MEAT = 8;
 
 // Bağımsız hayatta kalma modu: aç ve susuz kalma, geyik avı, su kaynakları, zombiler. Sonsuz; rekor için.
@@ -38,7 +38,7 @@ export class SurvivalMission {
     const g = this.game;
     g.dayNight.time = 20;
     g.wasNight = false;
-    g.player.pos.set(START.x, 0, START.z);
+    g.player.pos.set(PLAYER_START.x, 0, PLAYER_START.z);
     g.player.yaw = Math.PI / 2;
     g.animals.populate(g.player.pos, 3);
     g.hud.banner('HAYATTA KAL — 1. GÜN', 4);

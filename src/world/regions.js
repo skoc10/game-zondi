@@ -72,13 +72,15 @@ function armyTruck(world, x, z, rotY, wrecked = true) {
 export function road(world, x1, z1, x2, z2, w = 9) {
   const alongX = Math.abs(x2 - x1) > Math.abs(z2 - z1);
   const len = alongX ? Math.abs(x2 - x1) : Math.abs(z2 - z1);
-  flat(world, (x1 + x2) / 2, (z1 + z2) / 2, alongX ? len : w, alongX ? w : len, '#2e2e2e', 0.021);
+  // Kavşaklar düzgün görünsün diye uçlar biraz uzatılır
+  flat(world, (x1 + x2) / 2, (z1 + z2) / 2, alongX ? len + w : w, alongX ? w : len + w, '#2e2e2e', 0.021).userData.road = true;
   const line = mat('#e8d36a');
   for (let t = 3; t < len - 3; t += 6) {
     const l = new THREE.Mesh(new THREE.PlaneGeometry(alongX ? 3 : 0.25, alongX ? 0.25 : 3), line);
     l.rotation.x = -Math.PI / 2;
     const k = t / len;
     l.position.set(x1 + (x2 - x1) * k, 0.03, z1 + (z2 - z1) * k);
+    l.userData.road = true;
     world.root.add(l);
   }
 }

@@ -5,6 +5,7 @@ import { box, mat, glowMat, part, BOX_GEO } from './materials.js';
 import { buildFacility } from './facility.js';
 import { buildLaunchSite } from './launchSite.js';
 import { buildSurvival } from './survival.js';
+import { getLayout, offsetAt, insideNewSite, roadPlan, newRects } from './layout.js';
 import { buildVillage, buildBarricade, buildMilitaryBase, buildRunway, buildHideoutBarricades, buildSafeCamp, road, CLEAR_ZONES, BASE, RUNWAY } from './regions.js';
 
 export const MAP_HALF = 225; // Oynanabilir alan ±225 m
@@ -38,8 +39,9 @@ export const PLAYER_START = { x: 2.8, z: 1.2, yaw: 0 };
 
 export class World {
   // level 2: kaçış arabası yerine sürülebilir sedan (VehicleManager), okul barikatı, güvenli kamp
-  constructor(scene, collision, level = 1) {
+  constructor(scene, collision, level = 1, seed = 0) {
     this.level = level;
+    this.seed = seed;
     this.barricades = [];
     this.turrets = [];
     this.extraClear = [];
@@ -47,7 +49,7 @@ export class World {
     this.campfires = [];
     this.scene = scene;
     this.collision = collision;
-    this.rng = mulberry32(1337);
+    this.rng = mulberry32(seed || 1337);
     this.barrels = [];
     this.crates = [];
     // Araç yakıtı doldurulabilen pompalar
@@ -92,6 +94,10 @@ export class World {
     this.buildCrates();
     // Hayatta kalma modu: göl, kuyu, pompa, su tankı, kamp ateşleri
     if (this.level === 5) buildSurvival(this);
+    // Rastgele harita: bölgeleri yeni yerlerine taşı, yolları yeniden çiz
+    const layout = getLayout();
+    this.randomized = !!(layout && layout.seed);
+    if (this.randomized) this.applyLayoutShift();
     this.buildTrees();
     this.buildRocks();
   }
@@ -100,6 +106,7 @@ export class World {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(720, 720), mat('#4a6b2f'));
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
+    ground.userData.fixed = true;
     this.root.add(ground);
     // Toprak lekeleri
     const dirt = mat('#6b5a3a');
@@ -110,8 +117,93 @@ export class World {
       p.rotation.z = this.rng() * Math.PI;
       p.position.set((this.rng() - 0.5) * 440, 0.01, (this.rng() - 0.5) * 440);
       p.receiveShadow = true;
+      p.userData.fixed = true;
       this.root.add(p);
     }
+  }
+
+  // Bölgeye ait her şeyi (mesh, ışık, çarpışma kutusu, konum kayıtları) yeni yerine taşır.
+  // Bölge dışında kalıp yeni bir bölgenin üstüne düşen şeyler (enkaz, sandık, varil) kaldırılır.
+  applyLayoutShift() {
+    const col = this.collision;
+    const moved = new Set();
+    const doomed = [];
+    for (const o of [...this.root.children]) {
+      if (o.userData.fixed) continue;
+      if (o.userData.road) {
+        this.root.remove(o);
+        continue;
+      }
+      const off = offsetAt(o.position.x, o.position.z);
+      if (off) {
+        o.position.x += off.dx;
+        o.position.z += off.dz;
+        moved.add(o);
+      } else if (insideNewSite(o.position.x, o.position.z, 2)) {
+        doomed.push(o);
+      }
+    }
+    for (const b of [...col.boxes]) {
+      const cx = (b.minX + b.maxX) / 2;
+      const cz = (b.minZ + b.maxZ) / 2;
+      const off = offsetAt(cx, cz);
+      col.remove(b);
+      if (off) {
+        b.minX += off.dx;
+        b.maxX += off.dx;
+        b.minZ += off.dz;
+        b.maxZ += off.dz;
+        col.add(b);
+      } else if (!insideNewSite(cx, cz, 2)) {
+        col.add(b);
+      }
+    }
+    for (const o of doomed) this.root.remove(o);
+    // Konum kayıtları
+    const shiftVec = (v) => {
+      const off = offsetAt(v.x, v.z);
+      if (off) {
+        v.x += off.dx;
+        v.z += off.dz;
+      }
+      return !!off;
+    };
+    for (const list of [this.barrels, this.crates]) {
+      for (const it of list) {
+        const ok = shiftVec(it.pos);
+        if (it.home) it.home.copy(it.pos);
+        if (!ok && insideNewSite(it.pos.x, it.pos.z, 2)) it.alive = false;
+      }
+    }
+    for (const it of [...this.barricades, ...(this.pylons || [])]) shiftVec(it.pos);
+    for (const v of [...this.fuelPoints, ...(this.steamVents || [])]) shiftVec(v);
+    for (const t of this.turrets) {
+      const off = offsetAt(t.x, t.z);
+      if (off) {
+        t.x += off.dx;
+        t.z += off.dz;
+      }
+    }
+    for (const w of [...this.waterSources, ...this.campfires]) {
+      const off = offsetAt(w.x, w.z);
+      if (off) {
+        w.x += off.dx;
+        w.z += off.dz;
+      }
+    }
+    if (this.reactorDoor) shiftVec(this.reactorDoor.pos);
+    if (this.car) shiftVec(this.car.pos);
+    this.extraClear = this.extraClear.map(([a, b, c, d]) => {
+      const off = offsetAt((a + c) / 2, (b + d) / 2) || { dx: 0, dz: 0 };
+      return [a + off.dx, b + off.dz, c + off.dx, d + off.dz];
+    });
+    // Yeni yol ağı
+    this.roadRects = [];
+    for (const [x1, z1, x2, z2] of roadPlan()) {
+      road(this, x1, z1, x2, z2, 9);
+      this.roadRects.push([Math.min(x1, x2) - 6, Math.min(z1, z2) - 6, Math.max(x1, x2) + 6, Math.max(z1, z2) + 6]);
+    }
+    this.siteRects = newRects().map(([a, b, c, d]) => [a - 4, b - 4, c + 4, d + 4]);
   }
 
   buildRoads() {
@@ -359,6 +451,13 @@ export class World {
   }
 
   isFree(x, z, r) {
+    if (this.randomized) {
+      // Rastgele haritada bölgeler ve yollar boş kalır
+      for (const [a, b, c, d] of this.siteRects) if (x > a && x < c && z > b && z < d) return false;
+      for (const [a, b, c, d] of this.roadRects) if (x > a && x < c && z > b && z < d) return false;
+      for (const [a, b, c, d] of this.extraClear) if (x > a && x < c && z > b && z < d) return false;
+      return !this.collision.blockedAt(x, z, r + 1.5, 3);
+    }
     if (Math.abs(x) < 7) return false; // yol
     if (Math.hypot(x - CAR_POS.x, z - CAR_POS.z) < 14) return false;
     if (x > 2 && x < 45 && z > -60 && z < -30) return false; // benzinlik

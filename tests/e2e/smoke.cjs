@@ -21,6 +21,8 @@ function check(name, ok, info = '') {
   await page.evaluate(() => {
     const g = window.__game;
     localStorage.clear();
+    // Testlerde özgün (sabit) harita
+    g.fixedLayout = true;
     // Testte tüm bölümler açık
     localStorage.setItem('zondi-acik', JSON.stringify({ level: 4, space: true }));
     window.S = (o = {}) => Object.assign(g.input.emptyState(), o);
@@ -123,6 +125,25 @@ function check(name, ok, info = '') {
     // ---- Hayatta kal ----
     start('survival');
     out.survival = g.mission.constructor.name + ':' + g.animals.aliveCount;
+    // ---- Rastgele harita: üç tohumda engelde doğma yok ----
+    g.fixedLayout = false;
+    const bad = [];
+    for (const seed of [101, 202, 303]) {
+      g.newSeed = () => seed;
+      start('level-1');
+      const col = g.collision;
+      if (col.blockedAt(g.player.pos.x, g.player.pos.z, 0.4, 1.7)) bad.push(seed + ':oyuncu');
+      for (const k of g.pickups.list) if (k.type === 'gas' && col.blockedAt(k.pos.x, k.pos.z, 0.4, 1)) bad.push(seed + ':benzin');
+      for (const v of g.vehicles.list) {
+        const b = v.box;
+        col.remove(b);
+        if (col.blockedAt(v.state.x, v.state.z, 0.8, 1.5)) bad.push(seed + ':' + v.typeKey);
+        col.add(b);
+      }
+    }
+    out.randomMap = bad.join(' ') || 'ok';
+    delete g.newSeed;
+    g.fixedLayout = true;
     // ---- Kayıt ----
     start('level-1'); clearZombies();
     g.player.pos.set(40, 0, 40); g.state = 'playing';
@@ -149,6 +170,7 @@ function check(name, ok, info = '') {
   check('4. bölüm başlar', r.launchStage === 'reach', r.launchStage);
   check('uzay istasyonu düşük yerçekimi', r.station === 'StationMission:7', r.station);
   check('hayatta kal: geyikler', /SurvivalMission:\d+/.test(r.survival) && !r.survival.endsWith(':0'), r.survival);
+  check('rastgele harita: oyuncu, benzin ve araçlar engelde değil', r.randomMap === 'ok', r.randomMap);
   check('kaydet ve kayıttan dön', r.saved && r.loaded);
   check('sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
 
