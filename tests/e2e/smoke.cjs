@@ -85,6 +85,16 @@ function check(name, ok, info = '') {
     g.tick(1 / 30, S({ interactPressed: true }));
     out.escape = g.state;
     g.state = 'test';
+    // Eşya taşı ve fırlat
+    clearZombies(); g.state = 'test';
+    p.pos.set(-40, 0, 140); p.yaw = 0; p.pitch = 0;
+    const box = g.props.spawn('box', -40, 138.7, 0);
+    g.tick(1 / 30, S()); g.tick(1 / 30, S({ interactPressed: true }));
+    out.carry = !!g.props.held;
+    const tz = g.zombies.spawn('normal', -40, 133, {});
+    const th = tz.health;
+    g.tick(1 / 30, S({ firePressed: true, fire: true })); run(1.2);
+    out.throwHits = tz.health < th && !!box.box;
     // ---- Araç ----
     start('level-1'); clearZombies();
     const jeep = g.vehicles.list.find((v) => v.typeKey === 'jeep');
@@ -131,6 +141,8 @@ function check(name, ok, info = '') {
   check('zombi ısırır', r.zombieBites);
   check('3 benzin dökülür', r.gas === 3, r.gas);
   check('kaçış başlar', r.escape === 'escaping', r.escape);
+  check('eşya kaldırılır', r.carry);
+  check('fırlatılan eşya zombiye çarpar ve yere yerleşir', r.throwHits);
   check('cip sürülür', r.jeepDrives);
   check('2. bölüm: 3 çocuk takip eder', r.kidsFollow === 3, r.kidsFollow);
   check('3. bölüm: boss ölünce kapı açılır', r.reactorOpen);

@@ -98,6 +98,15 @@ export class WeaponSystem {
     this.cooldown -= dt;
     this.flashTime -= dt;
 
+    // Elde taşınan eşya: silah kullanılmaz, ateş tuşu fırlatır
+    const carrying = !!(g.props && g.props.held);
+    this.holder.visible = !carrying;
+    if (carrying) {
+      this.torch.visible = false;
+      if (s.firePressed) g.props.throwHeld();
+      return;
+    }
+
     // Eşya değiştirme
     const prev = inv.active;
     const prevThrow = inv.throwKind;
@@ -315,6 +324,8 @@ export class WeaponSystem {
       g.particles.emit({ pos: data.ref.pos.clone(), count: 6, colors: ['#8d6e3f', '#5d4325'], speed: 3, up: 1, life: 0.7, size: 0.1 });
       if (data.ref.hp <= 0) g.breakBarricade(data.ref);
       else if (melee) g.hud.toast(`Tahtalar kırılıyor... (${Math.ceil(data.ref.hp / 30)} darbe kaldı)`);
+    } else if (data.kind === 'prop') {
+      g.props.damage(data.ref, dmg);
     } else if (data.kind === 'pylon' && data.ref.alive) {
       g.damagePylon(data.ref, dmg);
     } else if (data.kind === 'vehicle' && data.ref.alive) {

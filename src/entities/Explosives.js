@@ -124,6 +124,7 @@ export class Explosives {
     }
     if (g.vehicles) g.vehicles.onExplosion(p, radius, damage, occluded);
     if (g.animals) g.animals.onExplosion(p, radius, damage);
+    if (g.props) g.props.onExplosion(p, radius);
     for (const child of g.children || []) {
       if (!child.targetable) continue;
       const c = child.center;

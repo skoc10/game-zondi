@@ -29,6 +29,7 @@ import { StationMission } from '../levels/StationMission.js';
 import { SurvivalMission } from '../levels/SurvivalMission.js';
 import { SURVIVAL_LEVEL, loadRecord, formatSurvival } from '../levels/survivalLogic.js';
 import { AnimalManager } from '../entities/Animals.js';
+import { PropManager } from '../entities/Props.js';
 import { GEAR, GEAR_SLOTS, SLOT_NAMES, BAG_MAX, FLASH_LEVELS, gearStats, equip, unequip, dropFromBag, pickUpGear } from '../player/gear.js';
 import { loadProgress, saveProgress, LAST_LEVEL, unlockLevel, isUnlocked } from './Progress.js';
 import { applyLoadout } from '../levels/loadouts.js';
@@ -119,6 +120,7 @@ export class Game {
     this.zombies = new ZombieManager(this.scene, this.collision, this);
     // Hayatta kalma modunda geyikler
     this.animals = level === SURVIVAL_LEVEL ? new AnimalManager(this) : null;
+    this.props = new PropManager(this);
     this.spawner = new Spawner(this.zombies, this.collision);
     this.explosives = new Explosives(this.scene, this);
     this.weapons = new WeaponSystem(this);
@@ -136,6 +138,7 @@ export class Game {
     else {
       this.spawner.populate();
       this.scatterGear();
+      this.props.scatter();
     }
     this.gasDelivered = 0;
     this.pour = 0;
@@ -707,6 +710,13 @@ export class Game {
   updateInteraction(dt, s) {
     const p = this.player;
     this.prompt = null;
+    // Elde eşya varken: E bırakır, ateş fırlatır
+    if (this.props.held) {
+      const fire = this.input.lastDevice === 'pad' ? 'RT' : this.input.lastDevice === 'touch' ? 'ATEŞ' : 'Sol tık';
+      this.prompt = { text: `${this.props.nameOf(this.props.held.obj)}: bırak · ${fire}: fırlat` };
+      if (s.interactPressed) this.props.drop();
+      return;
+    }
     if (this.mission && this.mission.interaction(s)) return;
     const car = this.world.car ? this.world.car.pos : null;
     const nearCar = !!car && Math.hypot(p.pos.x - car.x, p.pos.z - car.z) < 3.9;
@@ -753,6 +763,13 @@ export class Game {
     if (veh) {
       this.prompt = { text: this.vehicles.enterLabel(veh) };
       if (s.interactPressed) this.vehicles.enter(veh);
+      return;
+    }
+    // Taşınabilir eşya: kutu, lastik, sandalye, palet, bariyer, varil
+    const prop = this.props.nearest(p.pos, p.forward());
+    if (prop) {
+      this.prompt = { text: `${this.props.nameOf(prop.obj)} kaldır` };
+      if (s.interactPressed) this.props.pickUp(prop);
       return;
     }
     const blocked = this.pickups.nearest(p.pos, 2.2);
@@ -887,6 +904,7 @@ export class Game {
     if (this.animals) this.animals.update(dt, this.player, night);
     this.spawner.update(dt, this.player, night);
     this.explosives.update(dt);
+    this.props.update(dt);
     this.pickups.update(dt);
     this.particles.update(dt);
     // Araçtan inildiği karede aynı tuş tekrar binmesin

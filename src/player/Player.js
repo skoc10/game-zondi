@@ -50,6 +50,7 @@ export class Player {
     this.armor = 0;
     this.stamina = 1;
     this.staminaMult = 1; // açlık/susuzlukta yavaş dolar
+    this.carryMult = 1; // eşya taşırken yavaşlar
     // Ekipman etkileri (Game.applyGear ayarlar)
     this.gearDR = 0;
     this.gearSpeed = 0;
@@ -106,7 +107,7 @@ export class Player {
     const canSprint = wantSprint && this.stamina > 0.05;
     if (canSprint) this.stamina = Math.max(0, this.stamina - dt * 0.22);
     else this.stamina = Math.min(1, this.stamina + dt * (moving ? 0.12 : 0.25) * this.staminaMult * (1 + this.gearStamina));
-    let speed = (canSprint ? SPRINT : WALK) * (1 + this.gearSpeed);
+    let speed = (canSprint ? SPRINT : WALK) * (1 + this.gearSpeed) * this.carryMult;
     if (this.carryingGas) speed *= 0.72;
 
     const tx = (fx * s.moveY + rx * s.moveX) * speed;

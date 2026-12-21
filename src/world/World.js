@@ -310,7 +310,7 @@ export class World {
     g.add(top);
     g.position.set(x, 0, z);
     this.root.add(g);
-    const barrel = { mesh: g, pos: new THREE.Vector3(x, 0, z), hp: 20, alive: true, fuse: -1 };
+    const barrel = { mesh: g, pos: new THREE.Vector3(x, 0, z), home: new THREE.Vector3(x, 0, z), hp: 20, alive: true, fuse: -1 };
     barrel.box = this.collision.add(boxFromBase(x, 0, z, 0.85, 1.1, 0.85, { kind: 'barrel', ref: barrel }));
     this.barrels.push(barrel);
     return barrel;

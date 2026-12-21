@@ -499,7 +499,7 @@ export class VehicleManager {
     const hits = [];
     g.collision.query(Math.min(seg.ax, seg.bx) - r, Math.min(seg.az, seg.bz) - r, Math.max(seg.ax, seg.bx) + r, Math.max(seg.az, seg.bz) + r, (b) => {
       const d = b.data;
-      if (!d || (d.kind !== 'barrel' && d.kind !== 'crate')) return;
+      if (!d || (d.kind !== 'barrel' && d.kind !== 'crate' && d.kind !== 'prop')) return;
       const cx = (b.minX + b.maxX) / 2;
       const cz = (b.minZ + b.maxZ) / 2;
       if (v.surfaceDist(cx, cz) < 0.6) hits.push(d);
@@ -508,6 +508,8 @@ export class VehicleManager {
       if (d.kind === 'crate') {
         g.breakCrate(d.ref);
         st.speed *= 0.85;
+      } else if (d.kind === 'prop') {
+        g.props.breakProp(d.ref);
       } else if (d.ref.alive) {
         g.collision.remove(d.ref.box);
         g.explosives.triggerBarrel(d.ref, 0.12);

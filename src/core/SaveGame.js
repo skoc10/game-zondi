@@ -1,4 +1,5 @@
 import { destroyPylon } from '../world/facility.js';
+import { GEAR, FLASH_LEVELS } from '../player/gear.js';
 
 // Bölüm içi kayıt: oyuncu, envanter, zombiler, araçlar, yerdeki eşyalar, kırılan nesneler ve görev durumu.
 // Tek kayıt yuvası; bölüm kazanılınca silinir.
@@ -96,11 +97,13 @@ export function captureSave(g) {
     })),
     pickups: g.pickups.list.map((pk) => ({
       type: pk.type, x: round(pk.pos.x), z: round(pk.pos.z), weapon: pk.weapon, ammo: pk.ammo, spot: pk.spot,
+      gear: pk.gear, level: pk.level, persist: pk.persist,
     })),
     vehicles: g.vehicles.list.map((v) => ({
       x: round(v.state.x), y: round(v.state.y), z: round(v.state.z), yaw: round(v.state.yaw),
       fuel: v.state.fuel, hp: v.hp, alive: v.alive,
     })),
+    props: g.props ? g.props.serialize() : null,
     mission: g.mission && g.mission.saveState ? g.mission.saveState() : null,
   };
 }
@@ -148,6 +151,11 @@ export function applySave(g, d) {
     if (pk.weapon) data.weapon = pk.weapon;
     if (pk.ammo !== undefined) data.ammo = pk.ammo;
     if (pk.spot !== undefined) data.spot = pk.spot;
+    if (pk.gear !== undefined) data.gear = pk.gear;
+    if (pk.level !== undefined) data.level = pk.level;
+    if (pk.persist) data.persist = true;
+    if (pk.type === 'gear' && !GEAR[pk.gear]) continue;
+    if (pk.type === 'flashlight' && !FLASH_LEVELS[pk.level]) continue;
     g.pickups.spawn(pk.type, pk.x, pk.z, data);
   }
 
@@ -176,6 +184,7 @@ export function applySave(g, d) {
     else g.vehicles.wreck(v);
   });
 
+  if (g.props && d.props) g.props.restore(d.props);
   if (g.mission && g.mission.restoreState) g.mission.restoreState(d.mission || {});
   const vi = d.player.vehicle;
   const v = vi >= 0 ? g.vehicles.list[vi] : null;
