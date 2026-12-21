@@ -169,8 +169,16 @@ export class HUD {
       this.updateCounters(m.counters ? m.counters() : []);
     } else {
       const delivered = g.gasDelivered;
-      if (delivered >= GAS_REQUIRED) obj = 'Depo dolu! Arabaya bin ve KAÇ!';
-      else if (p.carryingGas) obj = 'Benzini arabaya götür';
+      // Hangi kaçış aracı hazır?
+      const ready = Object.keys(g.escapeFuel || {}).find((k) => g.escapeFuel[k] >= GAS_REQUIRED);
+      if (ready) {
+        obj = {
+          car: 'Araba hazır! Arabaya bin ve KAÇ!',
+          heli: 'Helikopter hazır! Bin ve 35 metrenin üstüne yüksel',
+          plane: 'Uçak hazır! Bin, pistte hızlan ve havalan',
+          boat: 'Tekne hazır! Göldeki tekneye bin ve KAÇ!',
+        }[ready];
+      } else if (p.carryingGas) obj = 'Benzini bir kaçış aracına dök: araba, helikopter, uçak ya da tekne';
       else obj = 'Benzin bidonlarını bul (pusulada kırmızı)';
       this.set('gas', this.el.gas, 'textContent', `${delivered} / ${GAS_REQUIRED}`);
     }
@@ -307,6 +315,15 @@ export class HUD {
     if (g.world.car) {
       live.add('car');
       target('car', g.world.car.pos.x, g.world.car.pos.z, 'ARABA', 'car');
+    }
+    // 1. bölüm: benzin taşırken diğer kaçış araçları da gösterilir
+    if (!g.mission && g.escapeTargets && (p.carryingGas || g.gasDelivered > 0)) {
+      for (const t of g.escapeTargets()) {
+        if (t.kind === 'car') continue;
+        const key = 'esc-' + t.kind;
+        live.add(key);
+        target(key, t.pos.x, t.pos.z, { heli: 'HELİ', plane: 'UÇAK', boat: 'TEKNE' }[t.kind], 'car');
+      }
     }
     if (g.mission) {
       for (const t of g.mission.compassTargets()) {

@@ -1,6 +1,12 @@
 import { STATION } from '../world/spaceStation.js';
 import { SPACE_GRAVITY, SPACE_THROW_GRAVITY, QUEEN_THRESHOLDS, PHASE_CRYSTALS, queenPhase, roomCleared } from './spaceLogic.js';
 import { rand } from '../core/math.js';
+import { ENDINGS } from './endings.js';
+
+// Büyük final: Kraliçe'yi öldür (zafer), istasyonu imha edip kapsülle kaç (kahraman)
+// ya da teslim olan Kraliçe ile anlaş (barış)
+const DESTRUCT_TIME = 45;
+const SURRENDER_AT = 0.15;
 
 // Her bölmede çıkan uzaylılar [uzaylı, drone]
 const ROOM_ENEMIES = [[2, 2], [5, 3], [6, 4], [4, 0]];
@@ -21,6 +27,18 @@ export class StationMission {
     this.winTimer = 0;
     this.said = new Set();
     this.pulse = 0;
+    this.destruct = -1; // imha sayımı (sn), -1 kapalı
+    this.destructHold = 0;
+    this.peaceHold = 0;
+    this.ending = null; // 'victory' | 'hero' | 'peace'
+    this.endTimer = 0;
+    this.failed = false;
+    this.sirenT = 0;
+    this.reinforceT = 5;
+  }
+
+  get endingId() {
+    return this.ending || (this.queenDead ? 'victory' : null);
   }
 
   start() {
@@ -87,11 +105,15 @@ export class StationMission {
 
   objective() {
     const r = STATION.rooms[this.room];
+    if (this.ending === 'peace') return 'Kraliçe ile anlaştın';
+    if (this.ending === 'hero') return 'Kapsül istasyondan ayrılıyor...';
+    if (this.destruct >= 0) return `İMHA: ${Math.ceil(this.destruct)} sn — yanaşma bölmesindeki kaçış kapsülüne koş!`;
     if (this.queenDead) return 'İstasyon kurtarıldı!';
     if (this.room < STATION.rooms.length - 1) return `${r.name}: uzaylıları temizle (${this.aliveIn(this.room)} kaldı)`;
     const q = this.queen;
-    if (q && q.shielded) return `Uzaylı Kraliçe'nin kalkanı açık — pembe kristalleri yık (${this.crystalsUp})`;
-    return "Uzaylı Kraliçe'yi durdur! Zayıf noktası kafası";
+    if (q && q.surrender) return 'Kraliçe teslim oldu: yanına gidip anlaş (E basılı) ya da işini bitir';
+    if (q && q.shielded) return `Kraliçe'nin kalkanı açık — pembe kristalleri yık (${this.crystalsUp}) · ya da İMHA konsolundan istasyonu patlat`;
+    return "Uzaylı Kraliçe'yi durdur! Zayıf noktası kafası · ya da İMHA konsolu";
   }
 
   counters() {
@@ -102,13 +124,22 @@ export class StationMission {
       const a = this.aliveIn(this.room);
       list.push({ label: 'BÖLME', value: `${this.room + 1}/${last}`, frac: a / (n || 1), color: '#e040fb' });
     }
+    if (this.destruct >= 0) list.push({ label: 'İMHA', value: `${Math.ceil(this.destruct)} sn`, frac: this.destruct / DESTRUCT_TIME, color: '#ff1744', warn: this.destruct < 10 });
     const q = this.queen;
     if (q && q.alive) list.push({ label: 'KRALİÇE', value: q.shielded ? 'KALKANLI' : `%${Math.ceil((q.health / q.maxHealth) * 100)}`, frac: q.health / q.maxHealth, color: '#ff4081' });
     return list;
   }
 
   compassTargets() {
-    if (this.queenDead) return [];
+    const w = this.game.world;
+    if (this.destruct >= 0 && w.escapePod) return [{ key: 'pod', x: w.escapePod.x, z: w.escapePod.z, label: 'KAPSÜL', cls: 'safe' }];
+    if (this.queenDead || this.ending) return [];
+    if (this.room === STATION.rooms.length - 1 && w.destructConsole) {
+      const q = this.queen;
+      const list = [{ key: 'destruct', x: w.destructConsole.x, z: w.destructConsole.z, label: 'İMHA', cls: 'car' }];
+      if (q && q.alive) list.push({ key: 'queen', x: q.pos.x, z: q.pos.z, label: q.surrender ? 'ANLAŞ' : 'KRALİÇE', cls: q.surrender ? 'safe' : 'gas' });
+      return list;
+    }
     const q = this.queen;
     if (q && q.alive) return [{ key: 'queen', x: q.pos.x, z: q.pos.z, label: 'KRALİÇE', cls: 'gas' }];
     // En yakın canlı uzaylı ya da bölme merkezi
@@ -117,7 +148,8 @@ export class StationMission {
   }
 
   saveBlock() {
-    return this.queenDead ? 'Şu an kaydedilemez' : null;
+    if (this.destruct >= 0) return 'İmha sayımında kaydedilemez — kapsüle koş!';
+    return this.queenDead || this.ending ? 'Şu an kaydedilemez' : null;
   }
 
   saveState() {
@@ -144,8 +176,91 @@ export class StationMission {
     if (this.room === STATION.rooms.length - 1 && !this.queen) this.spawnQueen();
   }
 
-  interaction() {
+  interaction(s) {
+    const g = this.game;
+    const p = g.player.pos;
+    const dt = g.lastDt || 1 / 30;
+    const w = g.world;
+    if (this.ending) return false;
+    // Teslim olan Kraliçe ile anlaşma
+    const q = this.queen;
+    if (q && q.alive && q.surrender && q.pos.distanceTo(p) < 7) {
+      if (s.interact) {
+        this.peaceHold += dt / 2;
+        if (this.peaceHold >= 1) this.makePeace();
+      } else this.peaceHold = Math.max(0, this.peaceHold - dt);
+      g.prompt = { text: 'Kraliçe ile anlaş', hold: true, progress: this.peaceHold };
+      return true;
+    }
+    // İmha konsolu (çekirdek odası)
+    const dc = w.destructConsole;
+    if (dc && this.room === STATION.rooms.length - 1 && this.destruct < 0 && Math.hypot(p.x - dc.x, p.z - dc.z) < 2.6) {
+      if (s.interact) {
+        this.destructHold += dt / 3;
+        if (this.destructHold >= 1) this.armDestruct();
+      } else this.destructHold = Math.max(0, this.destructHold - dt);
+      g.prompt = { text: `İstasyonu imha et (${DESTRUCT_TIME} sn içinde kapsüle koş)`, hold: true, progress: this.destructHold };
+      return true;
+    }
+    // Kaçış kapsülü (yanaşma bölmesi)
+    const pod = w.escapePod;
+    if (pod && this.destruct >= 0 && Math.hypot(p.x - pod.x, p.z - pod.z) < 3) {
+      g.prompt = { text: 'Kaçış kapsülüne bin!' };
+      if (s.interactPressed) this.launchPod();
+      return true;
+    }
     return false;
+  }
+
+  armDestruct() {
+    const g = this.game;
+    this.destruct = DESTRUCT_TIME;
+    g.hud.banner(`İMHA SAYIMI: ${DESTRUCT_TIME} SN — KAPSÜLE KOŞ!`, 4);
+    g.radio.say('Bilgisayar', 'Çekirdek aşırı yükleniyor. İstasyon imha edilecek.', 4);
+    g.radio.say('Komutan', 'Çılgınsın! Yanaşma bölmesindeki kaçış kapsülüne koş!', 4.5);
+    g.audio.play('siren', null, 0.8);
+    g.input.rumble(0.6, 0.6, 400);
+  }
+
+  launchPod() {
+    const g = this.game;
+    this.ending = 'hero';
+    this.endTimer = 0;
+    g.hud.banner('KAPSÜL AYRILDI!', 3);
+    g.audio.play('launch', null, 0.8);
+    g.addShake(0.8);
+    const fade = document.getElementById('fade');
+    fade.classList.add('white');
+    setTimeout(() => fade.classList.add('show'), 1500);
+  }
+
+  // Kraliçe teslim olur: kendisi ve uzaylılar saldırmayı bırakır
+  surrender() {
+    const g = this.game;
+    const q = this.queen;
+    q.surrender = true;
+    q.shielded = false;
+    for (const z of g.zombies.list) if (z.alive && z.type.alien) z.surrender = true;
+    g.hud.banner('KRALİÇE TESLİM OLUYOR!', 4);
+    g.radio.say('Uzaylı Kraliçe', 'Dur! Yeter... Anlaşalım. Virüsü geri çekerim, gezegeninizi terk ederiz.', 5.5);
+    g.radio.say('Komutan', 'Karar senin: yanına git ve anlaş, ya da işini bitir.', 4.5);
+  }
+
+  makePeace() {
+    const g = this.game;
+    this.ending = 'peace';
+    this.endTimer = 0;
+    this.queen.shielded = true;
+    g.hud.banner('BARIŞ', 4);
+    g.radio.say('Uzaylı Kraliçe', 'Sözümü tutacağım, insan. Gemilerimiz yarın ayrılacak.', 5);
+    // Diğer uzaylılar ışınlanıp gider
+    for (const z of g.zombies.list) {
+      if (!z.alive || z === this.queen) continue;
+      g.particles.emit({ pos: z.chestPos, count: 12, colors: ['#e040fb', '#00e5ff', '#fff'], speed: 3, up: 2, life: 0.8, size: 0.12, glow: true, gravity: -1 });
+      z.alive = false;
+      z.removed = true;
+      g.scene.remove(z.mesh);
+    }
   }
 
   sayOnce(key, from, text, sec) {
@@ -158,6 +273,7 @@ export class StationMission {
     const g = this.game;
     const w = g.world;
     const last = STATION.rooms.length - 1;
+    g.lastDt = dt;
     // Bölme temizlendi: enerji kapısı açılır, sonraki bölmede uzaylılar belirir
     if (this.room < last && roomCleared(this.groups[this.room])) {
       w.openForceField(this.room);
@@ -187,7 +303,47 @@ export class StationMission {
       w.alienCore.material.emissiveIntensity = this.queenDead ? 0.1 : 1.2 + Math.sin(this.pulse * 3) * 0.5;
     }
     if (w.earth) w.earth.rotation.y += dt * 0.01;
-    if (this.queenDead) {
+    // Kraliçe çok zayıflayınca teslim olur
+    if (q && q.alive && !q.surrender && !this.ending && this.phase >= 3 && q.health / q.maxHealth <= SURRENDER_AT) this.surrender();
+    if (q && q.surrender && q.alive) q.shielded = this.ending === 'peace';
+    // İmha sayımı
+    if (this.destruct >= 0 && this.ending !== 'hero') {
+      this.destruct -= dt;
+      this.sirenT -= dt;
+      if (this.sirenT <= 0) {
+        this.sirenT = 1.3;
+        g.audio.play('siren', null, 0.6);
+      }
+      if (w.destructConsole) w.destructConsole.button.visible = Math.sin(this.pulse * 10) > 0;
+      // Takviye uzaylılar
+      this.reinforceT -= dt;
+      if (this.reinforceT <= 0) {
+        this.reinforceT = 6;
+        const room = STATION.rooms[1 + Math.floor(Math.random() * 2)];
+        const x = room.x + rand(-6, 6);
+        const z = room.z + rand(-5, 5);
+        if (!g.collision.blockedAt(x, z, 0.8, 2)) g.zombies.spawn(Math.random() < 0.5 ? 'alienDrone' : 'alien', x, z, { alerted: true });
+      }
+      if (this.destruct <= 10) this.sayOnce('ten', 'Bilgisayar', 'On saniye!', 2);
+      if (this.destruct <= 0) {
+        // Kapsüle yetişemedin
+        this.failed = true;
+        this.destruct = -1;
+        const fade = document.getElementById('fade');
+        fade.classList.add('white', 'show');
+        setTimeout(() => fade.classList.remove('show'), 700);
+        g.audio.play('nuke');
+        g.player.takeDamage(99999, null);
+      }
+    }
+    // Sonlar: kapsül ya da barış
+    if (this.ending === 'hero' || this.ending === 'peace') {
+      g.player.health = Math.max(g.player.health, 1);
+      this.endTimer += dt;
+      if (this.endTimer > 4) return 'win';
+      return null;
+    }
+    if (this.queenDead && this.destruct < 0) {
       this.winTimer += dt;
       if (this.winTimer > 4.5) return 'win';
     }
@@ -224,6 +380,11 @@ export class StationMission {
   queenDied() {
     const g = this.game;
     this.queenDead = true;
+    // İmha sayımı sürüyorsa yine de kapsüle koşmak gerekir
+    if (this.destruct >= 0) {
+      g.hud.banner('KRALİÇE ÖLDÜ — ŞİMDİ KAPSÜLE KOŞ!', 4);
+      return;
+    }
     g.hud.banner('KRALİÇE ÖLDÜ!', 4);
     g.radio.say('Komutan', 'Kraliçe öldü! Uzaylıların bağlantısı koptu... Dünyadaki zombiler duruyor! Başardın!', 6);
     g.addShake(0.8);
@@ -237,11 +398,17 @@ export class StationMission {
   }
 
   endText(win) {
-    if (win) return { title: 'DÜNYA KURTARILDI!', sub: 'Uzaylı Kraliçe yok edildi, istasyon kurtarıldı ve zombi salgını sona erdi. ZONDI\'yi bitirdin!' };
+    if (win) {
+      const e = ENDINGS[this.endingId || 'victory'];
+      return { title: e.title, sub: `${e.sub} ZONDI'yi bitirdin!` };
+    }
+    if (this.failed) return { title: 'İSTASYONLA BİRLİKTE YANDIN', sub: 'İmha sayımı bitti ama kaçış kapsülüne yetişemedin.' };
     return { title: 'ÖLDÜN', sub: 'Uzaylılar istasyonu elinde tuttu...' };
   }
 
-  dispose() {}
+  dispose() {
+    document.getElementById('fade').classList.remove('white', 'show');
+  }
 }
 
 export { QUEEN_POS };

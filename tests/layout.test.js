@@ -28,8 +28,9 @@ describe('rastgele harita yerleşimi', () => {
     expect(generateLayout(1234, 1).rects.base).not.toEqual(generateLayout(4321, 1).rects.base);
   });
 
-  it('göl sadece hayatta kal modunda', () => {
-    expect(generateLayout(5, 1).rects.lake).toBeUndefined();
+  it('göl 1. bölümde (tekne) ve hayatta kal modunda var', () => {
+    expect(generateLayout(5, 2).rects.lake).toBeUndefined();
+    expect(generateLayout(5, 1).rects.lake).toBeDefined();
     expect(generateLayout(5, 5).rects.lake).toBeDefined();
   });
 

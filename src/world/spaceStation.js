@@ -234,6 +234,25 @@ export class SpaceWorld extends World {
     // Kraliçenin kalkan kristalleri (kalkan direği gibi)
     this.pylons = [];
     this.queenCrystalSpots = [[-11, -144], [11, -144], [0, -136], [-9, -156], [9, -156]];
+    // Büyük final: çekirdek odasında imha konsolu, yanaşma bölmesinde kaçış kapsülü
+    const dc = new THREE.Group();
+    part(dc, 1.4, 1.1, 0.8, 0, 0.55, 0, '#37474f');
+    part(dc, 1.2, 0.5, 0.1, 0, 1.35, -0.3, glowMat('#ff1744', 1.2));
+    const btn = part(dc, 0.35, 0.12, 0.35, 0, 1.16, 0.05, glowMat('#ff1744', 2.5));
+    dc.position.set(-16, 0, -139);
+    dc.rotation.y = Math.PI / 2;
+    this.root.add(dc);
+    this.collision.add(boxFromBase(-16, 0, -139, 0.8, 1.1, 1.4, { kind: 'static' }));
+    this.destructConsole = { x: -16, z: -139, button: btn };
+    const pod = new THREE.Group();
+    part(pod, 2.4, 2.6, 2.4, 0, 1.3, 0, '#eceff1');
+    part(pod, 2.0, 0.4, 2.0, 0, 2.8, 0, '#b0bec5');
+    part(pod, 1.2, 1.8, 0.1, 0, 1.2, -1.22, glowMat('#00e5ff', 0.8));
+    part(pod, 2.5, 0.2, 2.5, 0, 0.1, 0, '#ff6f00');
+    pod.position.set(6.5, 0, -3);
+    this.root.add(pod);
+    this.collision.add(boxFromBase(6.5, 0, -3, 2.4, 2.8, 2.4, { kind: 'static' }));
+    this.escapePod = { x: 6.5, z: -4.6, mesh: pod };
   }
 
   // Kraliçe kalkanı için kristal direk

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { boxFromBase } from '../core/Collision.js';
 import { box, mat, glowMat, part } from './materials.js';
+import { voxelMesh } from './voxels.js';
 import { VILLAGE, BASE } from './regions.js';
 
 // Hayatta kalma modu: su kaynakları ve kamp ateşleri
@@ -143,5 +144,39 @@ export function buildSurvival(world) {
   world.waterSources = sources;
   world.campfires = CAMPFIRES.map(([x, z]) => buildCampfire(world, ...freeSpot(world, x, z, 2.2)));
   for (const c of world.campfires) world.extraClear.push([c.x - 8, c.z - 8, c.x + 8, c.z + 8]);
+  world.extraClear.push(...SURVIVAL_CLEAR);
+}
+
+// 1. bölüm: gölde iskele ve kaçış teknesi (deposu boş; benzin dökülünce kaçılır)
+export function buildLakeDock(world) {
+  buildLake(world);
+  const { x, z, r } = LAKE;
+  // İskele: kıyıdan suya uzanan tahtalar
+  const dx0 = x + r + 2.5;
+  for (let i = 0; i < 7; i++) {
+    const plank = box(1.1, 0.12, 2.6, mat(i % 2 ? '#8d6e4f' : '#7a5c3e'));
+    plank.position.set(dx0 - i * 1.1, 0.22, z);
+    world.root.add(plank);
+  }
+  for (const [ox, oz] of [[0, -1.2], [0, 1.2], [-6.6, -1.2], [-6.6, 1.2]]) world.block(dx0 + ox, 0, z + oz, 0.2, 0.6, 0.2, '#5d4037', false);
+  // Tekne (iskelenin yanında)
+  const bx = dx0 - 5;
+  const bz = z + 2.9;
+  const boat = voxelMesh((v) => {
+    v.add(4.2, 0.5, 1.6, 0, 0.35, 0, '#eceff1');
+    v.add(4.0, 0.12, 1.5, 0, 0.62, 0, '#1565c0');
+    v.add(0.9, 0.4, 1.3, -2.2, 0.35, 0, '#eceff1');
+    v.add(0.6, 0.3, 1.0, -2.6, 0.3, 0, '#cfd8dc');
+    v.add(1.0, 0.1, 1.3, 0.6, 0.55, 0, '#8d6e63');
+    v.add(0.9, 0.1, 1.3, -0.9, 0.55, 0, '#8d6e63');
+    v.add(0.35, 0.6, 0.35, 2.15, 0.85, 0, '#263238');
+    v.add(0.15, 0.6, 0.15, 2.3, 0.35, 0, '#37474f');
+    v.add(0.5, 0.05, 0.05, 1.1, 1.0, 0, '#9e9e9e');
+  });
+  const g = new THREE.Group();
+  g.add(boat);
+  g.position.set(bx, 0, bz);
+  world.root.add(g);
+  world.boat = { mesh: g, pos: new THREE.Vector3(bx, 0, bz) };
   world.extraClear.push(...SURVIVAL_CLEAR);
 }

@@ -4,7 +4,7 @@ import { mulberry32 } from '../core/math.js';
 import { box, mat, glowMat, part, BOX_GEO } from './materials.js';
 import { buildFacility } from './facility.js';
 import { buildLaunchSite } from './launchSite.js';
-import { buildSurvival } from './survival.js';
+import { buildSurvival, buildLakeDock } from './survival.js';
 import { getLayout, offsetAt, insideNewSite, roadPlan, newRects } from './layout.js';
 import { buildVillage, buildBarricade, buildMilitaryBase, buildRunway, buildHideoutBarricades, buildSafeCamp, road, CLEAR_ZONES, BASE, RUNWAY } from './regions.js';
 
@@ -94,6 +94,8 @@ export class World {
     this.buildCrates();
     // Hayatta kalma modu: göl, kuyu, pompa, su tankı, kamp ateşleri
     if (this.level === 5) buildSurvival(this);
+    // 1. bölüm: gölde kaçış teknesi
+    if (this.level === 1) buildLakeDock(this);
     // Rastgele harita: bölgeleri yeni yerlerine taşı, yolları yeniden çiz
     const layout = getLayout();
     this.randomized = !!(layout && layout.seed);
@@ -193,6 +195,7 @@ export class World {
     }
     if (this.reactorDoor) shiftVec(this.reactorDoor.pos);
     if (this.car) shiftVec(this.car.pos);
+    if (this.boat) shiftVec(this.boat.pos);
     this.extraClear = this.extraClear.map(([a, b, c, d]) => {
       const off = offsetAt((a + c) / 2, (b + d) / 2) || { dx: 0, dz: 0 };
       return [a + off.dx, b + off.dz, c + off.dx, d + off.dz];

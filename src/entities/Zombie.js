@@ -449,6 +449,18 @@ export class ZombieManager {
       }
       z.flash = Math.max(0, z.flash - dt);
       z.skinMat.emissive.setRGB(z.flash * 6, z.flash * 6, z.flash * 6);
+      // Teslim olan: diz çöker, eller yukarı, saldırmaz
+      if (z.surrender) {
+        z.vel.set(0, 0, 0);
+        z.inner.position.y += (-0.35 - z.inner.position.y) * Math.min(1, dt * 4);
+        z.armL.rotation.x += (-2.8 - z.armL.rotation.x) * Math.min(1, dt * 4);
+        z.armR.rotation.x += (-2.8 - z.armR.rotation.x) * Math.min(1, dt * 4);
+        z.yaw += angleDiff(z.yaw, Math.atan2(ppos.x - z.pos.x, ppos.z - z.pos.z)) * Math.min(1, dt * 3);
+        z.mesh.position.copy(z.pos);
+        z.mesh.position.y += Math.sin(performance.now() / 300) * 0.02;
+        z.mesh.rotation.y = z.yaw + Math.PI;
+        continue;
+      }
 
       // Hedef: oyuncu ya da (yakınsa) yaya çocuk. Silahlılar hep oyuncuyu hedefler.
       let tpos = ppos;

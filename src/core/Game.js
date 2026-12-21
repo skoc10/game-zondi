@@ -32,6 +32,7 @@ import { SurvivalMission } from '../levels/SurvivalMission.js';
 import { SURVIVAL_LEVEL, loadRecord, formatSurvival } from '../levels/survivalLogic.js';
 import { AnimalManager } from '../entities/Animals.js';
 import { PropManager } from '../entities/Props.js';
+import { ENDINGS, ESCAPE_NAMES, ALL_ENDINGS, unlockEnding } from '../levels/endings.js';
 import { GEAR, GEAR_SLOTS, SLOT_NAMES, BAG_MAX, FLASH_LEVELS, gearStats, equip, unequip, dropFromBag, pickUpGear } from '../player/gear.js';
 import { loadProgress, saveProgress, LAST_LEVEL, unlockLevel, isUnlocked } from './Progress.js';
 import { applyLoadout } from '../levels/loadouts.js';
@@ -139,6 +140,15 @@ export class Game {
       4: [['jeep', LAUNCH.start.x + 4, LAUNCH.start.z + 4, Math.PI / 2]],
     }[level] || [];
     this.vehicles = new VehicleManager(this, space ? [] : extra, !space);
+    // 1. bölümde helikopter ve uçağın deposu boş: ancak benzin bidonlarıyla dolar
+    if (level === 1) {
+      for (const v of this.vehicles.list) {
+        if (v.typeKey === 'heli' || v.typeKey === 'plane') {
+          v.state.fuel = 0;
+          v.dryTank = true;
+        }
+      }
+    }
     this.inventory.reset();
     if (level === 1) GAS_SPOTS.forEach((s, i) => this.pickups.spawn('gas', s.x, s.z, { spot: i }));
     // Uzayda zombi doğurucu yok
@@ -149,6 +159,9 @@ export class Game {
       this.props.scatter();
     }
     this.gasDelivered = 0;
+    // 1. bölüm: benzin hangi kaçış aracına dökülürse o araçla kaçılır
+    this.escapeFuel = { car: 0, heli: 0, plane: 0, boat: 0 };
+    this.escapeKind = 'car';
     this.pour = 0;
     this.shake = 0;
     this.prompt = null;
@@ -710,7 +723,7 @@ export class Game {
       }
       case 'gas':
         p.carryingGas = true;
-        this.hud.toast('Benzin bidonu alındı! Arabaya götür (yavaşlarsın).');
+        this.hud.toast('Benzin bidonu alındı! Bir kaçış aracına götür: araba, helikopter, uçak ya da tekne.');
         break;
       default:
         break;
@@ -731,38 +744,36 @@ export class Game {
       return;
     }
     if (this.mission && this.mission.interaction(s)) return;
-    const car = this.world.car ? this.world.car.pos : null;
-    const nearCar = !!car && Math.hypot(p.pos.x - car.x, p.pos.z - car.z) < 3.9;
-    if (nearCar && p.carryingGas) {
+    // Kaçış araçları: araba, helikopter, uçak, tekne
+    const target = this.nearEscape();
+    if (target && p.carryingGas && this.escapeFuel[target.kind] < GAS_REQUIRED) {
+      const name = ESCAPE_NAMES[target.kind];
       if (s.interact) {
         this.pour += dt / 2;
         this.audio.setPouring(true);
         if (this.pour >= 1) {
           this.pour = 0;
           p.carryingGas = false;
-          this.gasDelivered++;
+          const n = ++this.escapeFuel[target.kind];
+          this.gasDelivered = Math.max(...Object.values(this.escapeFuel));
           this.audio.setPouring(false);
           this.audio.play('gas');
           this.input.rumble(0.4, 0.6, 200);
-          if (this.gasDelivered >= GAS_REQUIRED) {
-            this.hud.banner('DEPO DOLU! ARABAYA BİN!', 4);
-            this.zombies.alert(car, 70);
-          } else {
-            this.hud.toast(`Benzin döküldü: ${this.gasDelivered} / ${GAS_REQUIRED}`);
-          }
+          if (n >= GAS_REQUIRED) this.onEscapeReady(target);
+          else this.hud.toast(`${name} deposu: ${n} / ${GAS_REQUIRED}`);
         }
       } else {
         this.pour = Math.max(0, this.pour - dt);
         this.audio.setPouring(false);
       }
-      this.prompt = { text: 'Benzini depoya dök', hold: true, progress: this.pour };
+      this.prompt = { text: `Benzini ${name.toLocaleLowerCase('tr-TR')} deposuna dök (${this.escapeFuel[target.kind]}/${GAS_REQUIRED})`, hold: true, progress: this.pour };
       return;
     }
     this.audio.setPouring(false);
     this.pour = 0;
-    if (nearCar && this.gasDelivered >= GAS_REQUIRED) {
-      this.prompt = { text: 'Arabaya bin ve KAÇ!' };
-      if (s.interactPressed) this.startEscape();
+    if (target && (target.kind === 'car' || target.kind === 'boat') && this.escapeFuel[target.kind] >= GAS_REQUIRED) {
+      this.prompt = { text: target.kind === 'car' ? 'Arabaya bin ve KAÇ!' : 'Tekneye bin ve KAÇ!' };
+      if (s.interactPressed) this.startEscape(target.kind);
       return;
     }
     // Üst üste düşen eşyalarda önce alınabilir olanı seç
@@ -794,7 +805,7 @@ export class Game {
     const p = this.player;
     const inv = this.inventory;
     switch (pk.type) {
-      case 'gas': return p.carryingGas ? 'Önce elindeki bidonu arabaya götür' : null;
+      case 'gas': return p.carryingGas ? 'Önce elindeki bidonu bir kaçış aracına dök' : null;
       case 'meat': return this.mission && this.mission.meatFull ? 'Daha fazla et taşıyamazsın' : null;
       case 'flashlight': return pk.level <= inv.flashLevel ? 'Senin fenerin daha iyi' : null;
       case 'gear': return inv.gear.equipped[GEAR[pk.gear].slot] && inv.gear.bag.length >= BAG_MAX ? 'Çanta dolu' : null;
@@ -827,8 +838,45 @@ export class Game {
     this.newGame(4, carry, 'space');
   }
 
-  startEscape() {
+  // 1. bölümün kaçış araçları ve oyuncuya en yakını
+  escapeTargets() {
+    if (this.level !== 1) return [];
+    const out = [];
+    if (this.world.car) out.push({ kind: 'car', pos: this.world.car.pos, range: 3.9 });
+    if (this.world.boat) out.push({ kind: 'boat', pos: this.world.boat.pos, range: 4 });
+    for (const v of this.vehicles.list) {
+      if (v.alive && (v.typeKey === 'heli' || v.typeKey === 'plane')) out.push({ kind: v.typeKey, pos: v.pos, vehicle: v, range: 0 });
+    }
+    return out;
+  }
+
+  nearEscape() {
+    const p = this.player;
+    if (p.vehicle) return null;
+    for (const t of this.escapeTargets()) {
+      const d = t.vehicle ? t.vehicle.surfaceDist(p.pos.x, p.pos.z) - 2.2 : Math.hypot(p.pos.x - t.pos.x, p.pos.z - t.pos.z) - t.range;
+      if (d < 0) return t;
+    }
+    return null;
+  }
+
+  onEscapeReady(target) {
+    const name = ESCAPE_NAMES[target.kind].toLocaleUpperCase('tr-TR');
+    if (target.vehicle) {
+      // Helikopter/uçak: depo dolar; yüksel ve haritayı terk et
+      target.vehicle.state.fuel = target.vehicle.spec.fuel;
+      target.vehicle.dryTank = false;
+      this.hud.banner(`${name} HAZIR!`, 4);
+      this.hud.toast(target.kind === 'heli' ? 'Bin ve 35 metrenin üstüne yüksel: KAÇ!' : 'Bin, pistte hızlan ve havalan: KAÇ!');
+    } else {
+      this.hud.banner(`DEPO DOLU! ${target.kind === 'car' ? 'ARABAYA' : 'TEKNEYE'} BİN!`, 4);
+    }
+    this.zombies.alert(target.pos, 70);
+  }
+
+  startEscape(kind = 'car') {
     this.audio.stopEngine();
+    this.escapeKind = kind;
     this.state = 'escaping';
     this.escapeTime = 0;
     this.prompt = null;
@@ -849,8 +897,15 @@ export class Game {
     if (this.mission) {
       ({ title, sub } = this.mission.endText(win, reason));
     } else {
-      title = win ? 'KAÇTIN!' : 'ÖLDÜN';
-      sub = win ? 'Depo doldu, motor çalıştı, zombiler arkada kaldı.' : `Benzin: ${this.gasDelivered} / ${GAS_REQUIRED} — zombiler seni yakaladı.`;
+      const e = ENDINGS[this.escapeKind] || ENDINGS.car;
+      title = win ? e.title : 'ÖLDÜN';
+      sub = win ? e.sub : `Benzin: ${this.gasDelivered} / ${GAS_REQUIRED} — zombiler seni yakaladı.`;
+    }
+    // Sonlar koleksiyonu: kaçış yolu ya da büyük final
+    const endingId = win ? (this.mission ? this.mission.endingId : this.escapeKind) : null;
+    if (endingId) {
+      const r = unlockEnding(endingId);
+      sub += `  ·  Bulunan sonlar: ${r.list.length}/${ALL_ENDINGS.length}${r.isNew ? ' (yeni!)' : ''}`;
     }
     const hasNext = win && this.level < LAST_LEVEL;
     // Kazanınca bölüm içi kayıt silinir; kaybedince kayıttan dönülebilir
@@ -923,6 +978,16 @@ export class Game {
     // Araçtan inildiği karede aynı tuş tekrar binmesin
     if (this.player.alive && !driving && !wasDriving) this.updateInteraction(dt, s);
     else if (!driving) this.prompt = null;
+    // 1. bölüm: benzini dökülmüş helikopter/uçakla haritadan uçarak kaç
+    const ev = this.player.vehicle;
+    if (this.level === 1 && ev && (ev.typeKey === 'heli' || ev.typeKey === 'plane') && this.escapeFuel[ev.typeKey] >= GAS_REQUIRED) {
+      const ground = this.collision.groundHeight(ev.state.x, ev.state.z, 1.2, ev.state.y + 0.01, 0.5);
+      const alt = ev.state.y - ground;
+      if ((ev.typeKey === 'heli' && alt > 35) || (ev.typeKey === 'plane' && !ev.state.onGround && alt > 25)) {
+        this.startEscape(ev.typeKey);
+        return;
+      }
+    }
     if (this.mission) {
       const r = this.mission.update(dt);
       if (r === 'win') this.showEnd(true);
@@ -936,6 +1001,10 @@ export class Game {
 
   tickEscape(dt) {
     this.escapeTime += dt;
+    if (this.escapeKind !== 'car') {
+      this.tickFlyEscape(dt);
+      return;
+    }
     const car = this.world.car;
     const speed = Math.min(30, this.escapeTime * 9);
     car.mesh.position.z -= speed * dt;
@@ -950,6 +1019,47 @@ export class Game {
     this.particles.update(dt);
     if (this.escapeTime > 2.6) document.getElementById('fade').classList.add('show');
     if (this.escapeTime > 4) {
+      this.showEnd(true);
+      document.getElementById('fade').classList.remove('show');
+    }
+  }
+
+  // Tekne, helikopter ve uçakla kaçış sahnesi
+  tickFlyEscape(dt) {
+    const t = this.escapeTime;
+    const kind = this.escapeKind;
+    let obj;
+    let fwd;
+    if (kind === 'boat') {
+      const b = this.world.boat;
+      obj = b.mesh;
+      fwd = new THREE.Vector3(-1, 0, 0);
+      const speed = Math.min(14, t * 5);
+      obj.position.addScaledVector(fwd, speed * dt);
+      obj.position.y = Math.sin(t * 6) * 0.05;
+      obj.rotation.z = Math.sin(t * 3) * 0.04;
+      if (Math.random() < 0.7) this.particles.emit({ pos: obj.position.clone().add(new THREE.Vector3(2.3, 0.2, 0)), count: 2, colors: ['#e3f2fd', '#bbdefb'], speed: 1, up: 0.5, life: 0.8, size: 0.2, gravity: 2 });
+    } else {
+      const v = this.player.vehicle || this.vehicles.list.find((x) => x.typeKey === kind);
+      const st = v.state;
+      fwd = v.forward(new THREE.Vector3());
+      const speed = kind === 'plane' ? Math.max(st.speed, 35) + t * 6 : Math.min(30, 6 + t * 8);
+      st.x += fwd.x * speed * dt;
+      st.z += fwd.z * speed * dt;
+      st.y += (kind === 'heli' ? 6 : 10) * dt;
+      st.pitch = kind === 'plane' ? -0.15 : 0.12;
+      v.syncMesh();
+      if (v.parts.rotor) v.parts.rotor.rotation.y += dt * 40;
+      obj = v.mesh;
+    }
+    // Kamera: arkadan takip
+    const back = fwd.clone().multiplyScalar(-11);
+    this.camera.position.set(obj.position.x + back.x + 2, obj.position.y + 4.5, obj.position.z + back.z);
+    this.camera.lookAt(obj.position.x + fwd.x * 6, obj.position.y + 1, obj.position.z + fwd.z * 6);
+    this.dayNight.update(dt, obj.position);
+    this.particles.update(dt);
+    if (t > 3.2) document.getElementById('fade').classList.add('show');
+    if (t > 4.6) {
       this.showEnd(true);
       document.getElementById('fade').classList.remove('show');
     }

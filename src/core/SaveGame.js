@@ -84,6 +84,7 @@ export function captureSave(g) {
     wasNight: g.wasNight,
     nights: g.nights,
     gasDelivered: g.gasDelivered,
+    escapeFuel: g.escapeFuel,
     stats: { ...g.stats },
     spawnerElapsed: g.spawner.elapsed,
     world: {
@@ -125,6 +126,7 @@ export function applySave(g, d) {
   g.wasNight = !!d.wasNight;
   g.nights = d.nights || 0;
   g.gasDelivered = d.gasDelivered || 0;
+  if (d.escapeFuel && g.escapeFuel) for (const k of Object.keys(g.escapeFuel)) g.escapeFuel[k] = Number.isFinite(d.escapeFuel[k]) ? d.escapeFuel[k] : 0;
   if (d.stats) Object.assign(g.stats, d.stats);
   if (Number.isFinite(d.spawnerElapsed)) g.spawner.elapsed = d.spawnerElapsed;
 
@@ -183,6 +185,8 @@ export function applySave(g, d) {
     v.syncMesh();
     if (s.alive) g.vehicles.park(v);
     else g.vehicles.wreck(v);
+    // 1. bölüm: benzini dökülmüş helikopter/uçak artık dolabilir
+    if (v.dryTank && g.escapeFuel && g.escapeFuel[v.typeKey] >= 3) v.dryTank = false;
   });
 
   if (g.props && d.props) g.props.restore(d.props);

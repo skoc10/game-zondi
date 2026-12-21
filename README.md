@@ -4,11 +4,15 @@ Basit, hızlı ve eğlenceli bir birinci şahıs zombi hayatta kalma oyunu. Graf
 
 **Hemen oyna:** https://skoc10.github.io/game-zondi/ — bilgisayar (klavye/fare ya da oyun kolu), tablet ve telefonda (dokunmatik) çalışır.
 
-Gece, deposu boş bir arabanın yanında doğuyorsun. Elinde sadece **fener** ve **levye** var. Haritadaki 5 benzin bidonundan **3'ünü** bul, arabaya dök ve kaç! İstersen yolda bulduğun cipe, tanka, helikoptere ya da uçağa binip zombileri ez veya havadan bombala. Zombiler yeşil ve kafaları dikdörtgen. Silahlı zombileri öldürüp silahlarını alabilirsin. Variller, TNT ve C4 ile hepsini havaya uçurabilirsin.
+Deposu boş bir arabanın yanında doğuyorsun. Elinde sadece **fener** ve **levye** var. Haritadaki 5 benzin bidonundan **3'ünü** bul ve bir kaçış aracına dök: arabaya, helikoptere, uçağa ya da göldeki tekneye. Her birinin kendi sonu var! Harita **her doğuşta farklı**: köy, benzinlik, askeri üs, tesis ve diğer yerler her oyunda başka yerde. Zombiler yeşil ve kafaları dikdörtgen. Silahlı zombileri öldürüp silahlarını alabilirsin. Variller, TNT ve C4 ile hepsini havaya uçurabilirsin.
 
 ## Bölümler
 
-1. **Benzin Bitmeden:** Deposu boş arabanın yanında fener ve levyeyle başlarsın. Benzin bidonlarını bul, arabaya dök ve kaç.
+1. **Benzin Bitmeden:** Deposu boş arabanın yanında fener ve levyeyle başlarsın. 3 benzin bidonunu hangi araca dökersen onunla kaçarsın; dört farklı son:
+   - **Araba:** benzini dök, bin ve otoyola kaç (yol sonu).
+   - **Helikopter:** askeri üsteki helikopterin deposu boş; 3 bidon dök, bin ve 35 metrenin üstüne yüksel (gökyüzü sonu).
+   - **Uçak:** pistteki uçağa 3 bidon dök, pistte hızlan ve havalan (uçuş sonu).
+   - **Tekne:** göldeki iskelede duran tekneye 3 bidon dök ve tekneye bin (göl sonu).
 2. **Mahsur Çocuklar:** Gece, benzini dolu mavi arabanın içinde başlarsın.
    - Üç çocuk saklanıyor: **Deniz** okulda, **Ela** çiftlik ambarında saman balyalarının arasında, **Can** benzinlik dükkânında. Kapılar tahtayla çakılı.
    - Tahtaları levyeyle (3 darbe) ya da silah/patlayıcıyla kır, çocuğa **E / X** ile "Benimle gel!" de.
@@ -23,7 +27,11 @@ Gece, deposu boş bir arabanın yanında doğuyorsun. Elinde sadece **fener** ve
    - Kuledeki sarı asansörle rokete bin ve fırlatmayı izle.
    - Uzay istasyonunda yerçekimi düşük, pencerede Dünya görünür. Mor **uzaylılar** lazerle ateş eder, uçan **droneler** yaklaşınca patlar.
    - Her bölme temizlenince enerji kapısı açılır. Çekirdek odasındaki **Uzaylı Kraliçe** üç aşamalı: pembe kristaller kalkanını besler.
-   - Kraliçe ölünce **DÜNYA KURTARILDI!**
+   - **Büyük final, üç son:**
+     - **Zafer:** Kraliçe'yi öldür → DÜNYA KURTARILDI!
+     - **Kahraman:** çekirdek odasındaki kırmızı **İMHA** konsolunda E'yi basılı tut; 45 saniyede yanaşma bölmesindeki **kaçış kapsülüne** koş. Yetişemezsen istasyonla birlikte yanarsın.
+     - **Barış:** Kraliçe'nin canı çok azalınca **teslim olur**; yanına gidip E'yi basılı tutarsan anlaşırsın. İstersen işini bitirebilirsin.
+   - Bölüm sonundaki ekranda kaç sonu bulduğun yazar (7 son).
 
 ### Hayatta Kal (bağımsız, sonsuz mod)
 
@@ -87,6 +95,9 @@ Dokunmatik ekranda kontroller kendiliğinden açılır. Oyun yatay oynanır; dok
 | Kaydet | K | Back / View · Share / Create |
 | Ye (Hayatta Kal) | H | D-pad ◄ |
 | Mataradan iç (Hayatta Kal) | J | D-pad ► |
+| Envanter (kıyafet, kafa feneri) | I ya da Tab | D-pad ▼ |
+| Eşya kaldır / bırak | E (kutu, lastik, sandalye, palet, bariyer, varil) | X / □ |
+| Eldeki eşyayı fırlat | Sol tık | RT / R2 |
 
 ### Araçlar
 
@@ -107,13 +118,17 @@ Binmek ve inmek için E tuşu (kolda X / □) kullanılır. Araçtayken kamera a
 
 ## Oyun içeriği
 
-- **Zombiler** (hepsi yeşil, kafaları dikdörtgen):
+- **Zombiler** (hepsi yeşil, kafaları dikdörtgen; küçük küplerden ayrıntılı: yüz, dişler, parmaklar, yırtık giysi, kaburga; her biri farklı giyinir, bazıları topallar ya da tek kolludur):
   - Küçük: hızlı, sürü halinde gelir
   - Normal
   - Büyük: yavaş, dayanıklı, oyuncuyu geri iter
   - Silahlı: tabanca, pompalı, makineli veya roketatar kullanır. Ölünce silahını ve biraz mermi düşürür
   - Zırhlı: kask ve yelek takar
-  - Patlayan: kafasından vurulursa yerinde patlar. Gövdesinden öldürülürse kafası düşer, alıp fırlatabilirsin
+  - Kovalı: kafasına kova geçirmiş, elinde kürek; kova iki kafa vuruşu yutar, kürek geri iter
+  - Hunili: kafasında trafik hunisi (bir kafa vuruşu yutar)
+  - Sürünen: bacakları yok, yerde sürünür; alçakta olduğu için fark etmesi zor
+  - Kolsuz: kolları yok, ısırarak saldırır, daha hızlı
+  - Patlayan: koca göbekli, damarları parlar; yanına gelip patlar. Kafasından vurulursa yerinde patlar, gövdesinden öldürülürse kafası düşer
 - **İnsanlar ve uzaylılar** (yeşil değil): bilim insanı (lazer), kimyager (zehir bulutu), Dr. Kaos; uzaylı (lazer), drone (uçar, patlar), Uzaylı Kraliçe
 - **Vuruş kuralı** (tabanca, levye ve makinelide bir mermi ya da darbe = 1 vuruş):
 
@@ -125,7 +140,14 @@ Binmek ve inmek için E tuşu (kolda X / □) kullanılır. Araçtayken kamera a
   | Zırhlı, asker | 3 | 2 |
 
   Zırhlı ve askerlerde kask ilk kafa vuruşunu, yelek ilk gövde vuruşunu yutar. Pompalı yakından tek atışta normal zombiyi öldürür.
-- **Silahlar:** Levye, tabanca, pompalı, makineli, roketatar, lazer (bilim insanlarından ve uzaylılardan düşer)
+- **Silahlar:** Levye, tabanca, pompalı, makineli, roketatar, lazer (bilim insanlarından ve uzaylılardan düşer). Silahlar ayrıntılı (nişangah, şarjör, namlu altı fener); birinci şahıs elleri görünür, tek elli silahta sol elinde fener tutarsın.
+- **Nişangah:** ortada nokta; hedefin üstündeyken kırmızı, kafadayken sarı; ateşli silahla nişan alınca kırmızı nokta ve halka.
+- **Fener:** fener (48 m), güçlü fener (74 m), projektör fener (100 m). Daha iyisini haritada ve sandıklarda bulursun.
+- **Envanter ve kıyafetler** (I): kafa, üst, alt ve ayakkabı yuvaları, 8 yerlik çanta.
+  - Kafa: **kafa feneri** (başından geniş ışık), **trafik hunisi**, **kova** (iyi korur ama görüşü daraltır), asker kaskı
+  - Üst: kapüşonlu (dayanıklılık), deri ceket, askeri ceket · Alt: kot, kargo, askeri pantolon · Ayakkabı: spor ayakkabı (hız), bot, askeri bot
+  - Kıyafetler hasarı azaltır, hızı ve dayanıklılığı artırır. Haritada, sandıklarda ve zombilerin üstünde bulunur (kovalının kovası, hunilinin hunisi).
+- **Eşya taşıma:** karton kutu, lastik, sandalye, palet, bariyer ve kırmızı varilleri kaldırıp taşıyabilirsin. Bıraktığın eşya zombileri durdurur (barikat kur), fırlattığın eşya zombiye hasar verir; fırlatılan varil çarpınca patlar.
 - **Patlayıcılar:**
   - Bomba
   - TNT (3 saniyelik fitil)
@@ -135,10 +157,10 @@ Binmek ve inmek için E tuşu (kolda X / □) kullanılır. Araçtayken kamera a
 - **Eşyalar:**
   - Mermi kutusu, zırh, ilk yardım çantası
   - Levyeyle kırılan sandıklardan rastgele eşya çıkar
-- **Harita** (~450×450 m):
-  - Başlangıç bölgesi: araba, benzinlik, çiftlik, evler
-  - Batıda köy
-  - Kuzeyde yol barikatı
+- **Harita** (~450×450 m, **her doğuşta rastgele**: bölgeler başka yerlere kurulur ve yeni yollarla bağlanır; kayıttan dönünce aynı harita gelir):
+  - Başlangıç bölgesi: araba, benzinlik, çiftlik, evler, göl ve iskele
+  - Köy ve okul
+  - Barikatlı güvenli kamp
   - Terk edilmiş askeri üs: duvarlar, gözetleme kuleleri, koğuşlar, hangar, helikopter pisti, yakıt deposu
   - Uçak pisti
   - Askeri üste asker zombiler ve iyi eşya çıkan yeşil askeri sandıklar var
@@ -147,7 +169,7 @@ Binmek ve inmek için E tuşu (kolda X / □) kullanılır. Araçtayken kamera a
   - Hızlı giden araç zombileri ezer, sandıkları parçalar, varillere çarpınca patlatır
   - Yakıt sınırlı. Benzinlik pompasında ya da askeri üsteki yakıt deposunda durunca dolar
   - Zombiler araca saldırır. Canı biten araç patlar
-  - Benzin bidonları sadece kaçış arabası içindir
+  - Benzin bidonları sadece 1. bölümün kaçış araçları içindir (araba, helikopter, uçak, tekne)
 - **Siper:** Duvarın arkasındayken zombiler vuramaz, mermiler duvarı delmez, patlamalar çok az hasar verir.
 - **Gece-gündüz döngüsü:** Bir tam döngü yaklaşık 6 dakika. Gece:
   - Ekran kararır, sadece fener ve patlamalar aydınlatır
@@ -161,16 +183,16 @@ Binmek ve inmek için E tuşu (kolda X / □) kullanılır. Araçtayken kamera a
 
 ```
 src/core/      Oyun döngüsü (Game), girdi (klavye/fare + kol), çarpışma, hasar kuralları, ayarlar
-src/world/     Harita, bölgeler (köy, barikat, askeri üs, pist, nükleer tesis, roket üssü), uzay istasyonu, gece-gündüz
-src/player/    Birinci şahıs oyuncu, envanter
+src/world/     Harita, bölgeler, rastgele yerleşim (layout), küp modeller (voxels), uzay istasyonu, gece-gündüz
+src/player/    Birinci şahıs oyuncu, envanter, giyilebilir ekipman (gear)
 src/weapons/   Silah tablosu (weaponData), ateş/levye/fırlatma, elde tutulan silah görünümü
-src/entities/  Zombiler (tür tablosu + yapay zeka), doğurucu, yerdeki eşyalar, patlayıcılar
+src/entities/  Zombiler (tür tablosu, ayrıntılı model, yapay zeka), doğurucu, yerdeki eşyalar, taşınan eşyalar, patlayıcılar, geyikler
 src/vehicles/  Araç tablosu, saf araç fiziği (test edilir), araç modelleri, sürüş/ezme/kamera
 src/fx/        Parçacıklar, mermi izleri, yer lekeleri
 src/audio/     Kodla üretilen ses efektleri ve müzik
 src/ui/        HUD, menüler, telsiz
 src/levels/    Bölüm görevleri (kurtarma, reaktör, roket, istasyon, hayatta kal) ve saf kuralları, hazır eşyalar
-tests/         Hasar, envanter, kol eşlemesi, çarpışma ızgarası, araç fiziği, bölüm kuralları testleri
+tests/         Birim testleri (vitest); tests/e2e/smoke.cjs tarayıcıda tüm bölümleri yoklayan duman testi
 ```
 
 Yeni bir zombi türü için `src/entities/zombieTypes.js`, yeni bir silah için `src/weapons/weaponData.js`, yeni bir araç için `src/vehicles/vehicleTypes.js` tablosuna bir satır eklemek yeterli.

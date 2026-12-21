@@ -154,6 +154,7 @@ export class VehicleManager {
   }
 
   enterLabel(v) {
+    if (v.dryTank && v.state.fuel <= 0) return `${v.spec.enter} (depo boş — 3 benzin bidonu dök)`;
     return `${v.spec.enter} (yakıt %${Math.round((v.state.fuel / v.spec.fuel) * 100)})`;
   }
 
@@ -657,6 +658,8 @@ export class VehicleManager {
 
   refuel(v, dt) {
     const g = this.game;
+    // 1. bölümde helikopter/uçak sadece benzin bidonuyla dolar
+    if (v.dryTank) return;
     const st = v.state;
     let near = false;
     if (Math.abs(st.speed) < 0.6 && (st.onGround || !v.isAir) && st.fuel < v.spec.fuel) {

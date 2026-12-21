@@ -97,6 +97,13 @@ function check(name, ok, info = '') {
     const th = tz.health;
     g.tick(1 / 30, S({ firePressed: true, fire: true })); run(1.2);
     out.throwHits = tz.health < th && !!box.box;
+    // Tekneyle kaçış (benzin tekneye)
+    start('level-1'); clearZombies();
+    const bt = g.world.boat.pos;
+    for (let i = 0; i < 3; i++) { g.player.carryingGas = true; g.player.pos.set(bt.x + 2.5, 0, bt.z + 1.5); run(2.3, { interact: true }); g.tick(1 / 30, S()); }
+    g.tick(1 / 30, S({ interactPressed: true }));
+    out.boatEscape = g.state === 'escaping' && g.escapeKind === 'boat';
+    g.state = 'test';
     // ---- Araç ----
     start('level-1'); clearZombies();
     const jeep = g.vehicles.list.find((v) => v.typeKey === 'jeep');
@@ -162,6 +169,7 @@ function check(name, ok, info = '') {
   check('zombi ısırır', r.zombieBites);
   check('3 benzin dökülür', r.gas === 3, r.gas);
   check('kaçış başlar', r.escape === 'escaping', r.escape);
+  check('tekneyle kaçış başlar', r.boatEscape);
   check('eşya kaldırılır', r.carry);
   check('fırlatılan eşya zombiye çarpar ve yere yerleşir', r.throwHits);
   check('cip sürülür', r.jeepDrives);

@@ -12,7 +12,7 @@ export const SITES = [
   { id: 'base', rect: [99, -201, 201, -99], door: [101, -150] },
   { id: 'village', rect: [-200, -38, -100, 48], door: [-100, 20], street: [[-100, 20], [-196, 20]] },
   { id: 'safe', rect: [-24, 146, 26, 196], door: [1, 148] },
-  { id: 'lake', rect: [-120, 82, -66, 128], door: [-70, 105], levels: [5] },
+  { id: 'lake', rect: [-120, 82, -62, 128], door: [-64, 105], levels: [1, 5] },
   { id: 'farm', rect: [-80, 22, -30, 64], door: [-32, 42] },
   { id: 'gas', rect: [2, -62, 46, -30], door: [4, -45] },
   { id: 'start', rect: [-14, -14, 14, 14], door: [0, 12] },
