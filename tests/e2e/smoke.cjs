@@ -111,6 +111,12 @@ function check(name, ok, info = '') {
     const wOpen = g.watch.open;
     g.tick(1 / 30, S({ camNext: true }));
     out.watch = wOpen && g.watch.index === 1;
+    const wc = g.world.cctv[1];
+    const wYaw = g.player.yaw;
+    g.tick(1 / 30, S({ lookX: 0.5 }));
+    const wc0 = wc.yaw;
+    g.tick(1 / 30, S({ lookX: 0.5 }));
+    out.camTurn = Math.abs(wc0 - wc.yaw - 0.5) < 1e-6 && g.player.yaw === wYaw;
     g.tick(1 / 30, S({ watch: true }));
     out.beds = g.world.beds.length;
     const bed = g.world.beds[0];
@@ -186,6 +192,7 @@ function check(name, ok, info = '') {
   check('kaçış başlar', r.escape === 'escaping', r.escape);
   check('tekneyle kaçış başlar', r.boatEscape);
   check('kol saati açılır, kamera değişir', r.watch && r.cams >= 10, r.cams);
+  check('kol saati kamerası çevrilir, oyuncu dönmez', r.camTurn);
   check('yatakta uyuyunca sabah olur', r.beds >= 10 && r.slept, r.beds);
   check('eşya kaldırılır', r.carry);
   check('fırlatılan eşya zombiye çarpar ve yere yerleşir', r.throwHits);

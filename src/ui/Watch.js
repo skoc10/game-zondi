@@ -4,6 +4,28 @@ import { CYCLE } from '../world/DayNight.js';
 // Kol saati: güvenlik kameralarının canlı görüntüsü. Zombiler kırmızı çerçeveyle işaretlenir,
 // gece görüntü gece görüşüne (yeşil) döner.
 const tmp = new THREE.Vector3();
+const TILT_UP = 0.5;
+const TILT_DOWN = -1.0;
+const LENS_FORWARD = 0.5; // mercek direğin önünde: aşağı bakınca direk görüntüye girmez
+
+// Kameranın o anki yönü. Oyuncu çevirmediyse kamera kendi kendine sağa sola tarar.
+export function cameraAngles(c, sweep) {
+  if (c.yaw !== undefined) return { yaw: c.yaw, pitch: c.pitch };
+  const dx = c.look.x - c.pos.x;
+  const dz = c.look.z - c.pos.z;
+  return {
+    yaw: Math.atan2(dx, dz) + Math.sin(sweep * 0.4) * 0.3,
+    pitch: Math.atan2(c.look.y - c.pos.y, Math.hypot(dx, dz)),
+  };
+}
+
+// Oyuncu kamerayı çevirir: sağa sola tam tur, yukarı aşağı sınırlı.
+// Kamera bırakıldığı yönde kalır; tarama görüntü sıçramadan durur.
+export function turnCamera(c, sweep, lookX, lookY) {
+  const a = cameraAngles(c, sweep);
+  c.yaw = a.yaw - lookX;
+  c.pitch = Math.max(TILT_DOWN, Math.min(TILT_UP, a.pitch - lookY));
+}
 
 export class Watch {
   constructor(game) {
@@ -64,6 +86,13 @@ export class Watch {
     this.game.audio.play('beep', null, 0.8);
   }
 
+  turn(lookX, lookY) {
+    const c = this.cameras[this.index];
+    if (!c || (!lookX && !lookY)) return;
+    turnCamera(c, this.sweep, lookX, lookY);
+    this.el.classList.add('turned'); // ipucu artık gerekmez
+  }
+
   // Ana sahne çizildikten sonra saat ekranına kamera görüntüsü çizilir
   render(renderer, dt) {
     if (!this.open) return;
@@ -83,16 +112,15 @@ export class Watch {
     this.nameEl.textContent = `KAM ${this.index + 1}/${cams.length} · ${c.name.toLocaleUpperCase('tr-TR')}`;
     const r = this.screen.getBoundingClientRect();
     if (r.width < 4 || r.height < 4) return;
-    // Kamera yavaşça sağa sola tarar
     this.sweep += dt;
     const cam = this.cam;
     cam.aspect = r.width / r.height;
     cam.updateProjectionMatrix();
-    cam.position.copy(c.pos);
-    const base = Math.atan2(c.look.x - c.pos.x, c.look.z - c.pos.z);
-    const dist = Math.hypot(c.look.x - c.pos.x, c.look.z - c.pos.z);
-    const a = base + Math.sin(this.sweep * 0.4) * 0.3;
-    cam.lookAt(c.pos.x + Math.sin(a) * dist, c.look.y, c.pos.z + Math.cos(a) * dist);
+    const { yaw, pitch } = cameraAngles(c, this.sweep);
+    cam.position.set(c.pos.x + Math.sin(yaw) * LENS_FORWARD, c.pos.y, c.pos.z + Math.cos(yaw) * LENS_FORWARD);
+    cam.rotation.set(pitch, yaw + Math.PI, 0, 'YXZ');
+    // Direkteki kamera da izlenen yöne döner
+    if (c.head) c.head.rotation.set(pitch, yaw + Math.PI, 0, 'YXZ');
     // Gece görüşü: ışığı geçici olarak artır
     const night = g.dayNight.night;
     this.el.classList.toggle('night', night > 0.4);
