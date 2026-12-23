@@ -1020,6 +1020,10 @@ export class Game {
       if (s.camNext || s.next) this.watch.step(1);
       s.next = false;
       s.prev = false;
+      // Bakış girdisi oyuncuyu ya da aracı değil, izlenen kamerayı çevirir
+      this.watch.turn(s.lookX, s.lookY);
+      s.lookX = 0;
+      s.lookY = 0;
     } else if (this.mission && this.mission.onInput) this.mission.onInput(s);
     if (s.flashlight && this.player.alive) {
       this.player.flashOn = !this.player.flashOn;

@@ -98,7 +98,7 @@ Dokunmatik ekranda kontroller kendiliğinden açılır. Oyun yatay oynanır; dok
 | Envanter (kıyafet, kafa feneri) | I ya da Tab | D-pad ▼ |
 | Eşya kaldır / bırak | E (kutu, lastik, sandalye, palet, bariyer, varil) | X / □ |
 | Eldeki eşyayı fırlat | Sol tık | RT / R2 |
-| Kol saati: güvenlik kameraları | T (← → ya da tekerlek: kamera değiştir) | R3 (D-pad ◄ ►) |
+| Kol saati: güvenlik kameraları | T (fare: kamerayı çevir · ← → ya da tekerlek: kamera değiştir) | R3 (sağ çubuk: çevir · D-pad ◄ ►: değiştir) |
 | Yatakta uyu (akşam/gece) | E | X / □ |
 
 ### Araçlar
@@ -149,7 +149,7 @@ Binmek ve inmek için E tuşu (kolda X / □) kullanılır. Araçtayken kamera a
   - Kafa: **kafa feneri** (başından geniş ışık), **trafik hunisi**, **kova** (iyi korur ama görüşü daraltır), asker kaskı
   - Üst: kapüşonlu (dayanıklılık), deri ceket, askeri ceket · Alt: kot, kargo, askeri pantolon · Ayakkabı: spor ayakkabı (hız), bot, askeri bot
   - Kıyafetler hasarı azaltır, hızı ve dayanıklılığı artırır. Haritada, sandıklarda ve zombilerin üstünde bulunur (kovalının kovası, hunilinin hunisi).
-- **Kol saati (T; kolda R3, dokunmatikte SAAT):** saate bakınca bölgelerdeki güvenlik kameralarını izlersin (başlangıç, benzinlik, çiftlik, köy, okul, askeri üs, pist, güvenli kamp, nükleer tesis, roket üssü, göl). ← → ya da fare tekerleğiyle kamera değiştirilir; görüntüdeki zombiler kırmızı çerçeveyle işaretlenir, gece gece görüşüne geçer.
+- **Kol saati (T; kolda R3, dokunmatikte SAAT):** saate bakınca bölgelerdeki güvenlik kameralarını izlersin (başlangıç, benzinlik, çiftlik, köy, okul, askeri üs, pist, güvenli kamp, nükleer tesis, roket üssü, göl). ← → ya da fare tekerleğiyle kamera değiştirilir; fare, sağ çubuk ya da ekranın sağ yarısında kaydırma kamerayı çevirir (tam tur döner, bıraktığın yönde kalır); görüntüdeki zombiler kırmızı çerçeveyle işaretlenir, gece gece görüşüne geçer.
 - **Evler:** dört büyük, iki odalı ev (koltuk, berjer, TV, kitaplık, mutfak, masa, çift kişilik yatak, gardırop); köy evlerinde de yatak ve koltuk var.
 - **Uyku:** akşam ya da gece yatağa yaklaşıp E'ye basınca sabaha kadar uyursun: +40 can, oyun kaydedilir. Yakında zombi varsa uyuyamazsın; hayatta kalda uyku acıktırır ve susatır.
 - **Eşya taşıma:** karton kutu, lastik, sandalye, palet, bariyer ve kırmızı varilleri kaldırıp taşıyabilirsin. Bıraktığın eşya zombileri durdurur (barikat kur), fırlattığın eşya zombiye hasar verir; fırlatılan varil çarpınca patlar.
