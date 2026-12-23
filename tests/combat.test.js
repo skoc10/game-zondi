@@ -73,6 +73,7 @@ describe('vuruş sayıları (tabanca/levye)', () => {
   const table = [
     ['small', 1, 1], ['normal', 2, 1], ['gunner', 2, 1], ['exploder', 2, 1],
     ['big', 3, 2], ['armored', 3, 2], ['soldier', 3, 2],
+    ['iron', 4, 3], ['ice', 2, 1], ['fire', 1, 1], ['volt', 2, 1], ['spring', 1, 1], ['kaosKlon', 2, 1], ['scorpion', 2, 1], ['soulGnawer', 2, 1],
   ];
   for (const [type, body, head] of table) {
     it(`${type}: gövde ${body}, kafa ${head} vuruş`, () => {
@@ -87,7 +88,7 @@ describe('vuruş sayıları (tabanca/levye)', () => {
     const r = damageZombie({ health: t.hp, armor: 0, helmet: 0 }, WEAPONS.shotgun.damage * WEAPONS.shotgun.pellets, 'body', t.headMult);
     expect(r.health).toBe(0);
   });
-  it('oyuncu %20 daha dayanıklı', () => {
-    expect(PLAYER_TOUGHNESS).toBeCloseTo(1.2);
+  it('oyuncu %45 daha dayanıklı', () => {
+    expect(PLAYER_TOUGHNESS).toBeCloseTo(1.45);
   });
 });

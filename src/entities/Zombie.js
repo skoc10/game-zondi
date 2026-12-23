@@ -7,6 +7,7 @@ import { MAP_HALF } from '../world/World.js';
 import { part, mat, glowMat } from '../world/materials.js';
 import { WEAPON_MODELS, laserModel, flaskModel } from '../world/models.js';
 import { buildZombieModel, disposeZombieMesh } from './zombieModel.js';
+import { buildCreatureModel } from './creatureModels.js';
 import { BOX_GEO } from '../world/materials.js';
 
 const tmp = new THREE.Vector3();
@@ -53,6 +54,14 @@ export class Zombie {
 
   buildMesh() {
     const t = this.type;
+    if (t.creature) {
+      // Ay canlıları: kendi modeli ve kendi hareketi
+      const g = buildCreatureModel(this);
+      g.scale.setScalar(this.scale);
+      g.position.copy(this.pos);
+      this.mesh = g;
+      return;
+    }
     if (!t.human && !t.alien) {
       // Zombiler: ayrıntılı kutu modeli
       const g = buildZombieModel(this);
@@ -172,7 +181,7 @@ export class Zombie {
 
   // Silah elde
   attachWeapon() {
-    if (!this.weapon) return;
+    if (!this.weapon || this.weapon === 'zap') return;
     const builder = WEAPON_MODELS[this.weapon] || (this.weapon === 'flask' ? flaskModel : laserModel);
     const wm = builder();
     wm.scale.setScalar(1.6);
@@ -197,7 +206,7 @@ export class Zombie {
     }
     // Görünen kafadan biraz büyük: kafa sallanması ve küçük sapmalar affedilir
     const hw = (this.headSize.w / 2 + 0.1) * s;
-    const y0 = (1.58 + this.inner.position.y) * s;
+    const y0 = this.pos.y + ((this.headY ?? 1.58) + this.inner.position.y) * s;
     return {
       minX: this.pos.x - hw, maxX: this.pos.x + hw,
       minY: y0, maxY: y0 + (this.headSize.h + 0.12) * s,
@@ -208,13 +217,13 @@ export class Zombie {
   bodyBox() {
     const s = this.scale;
     // Öne uzanan kolları da kapsar
-    const r = 0.52 * s;
+    const r = (this.bodyR ?? 0.52) * s;
     if (this.type.crawler) {
       return { minX: this.pos.x - 0.6 * s, maxX: this.pos.x + 0.6 * s, minY: this.pos.y, maxY: this.pos.y + 0.6 * s, minZ: this.pos.z - 0.6 * s, maxZ: this.pos.z + 0.6 * s };
     }
     return {
       minX: this.pos.x - r, maxX: this.pos.x + r,
-      minY: this.pos.y, maxY: (1.58 + this.inner.position.y) * s,
+      minY: this.pos.y, maxY: this.pos.y + ((this.headY ?? 1.58) + this.inner.position.y) * s,
       minZ: this.pos.z - r, maxZ: this.pos.z + r,
     };
   }
@@ -225,7 +234,7 @@ export class Zombie {
   }
 
   get chestPos() {
-    return new THREE.Vector3(this.pos.x, (this.type.crawler ? 0.35 : 1.2) * this.scale, this.pos.z);
+    return new THREE.Vector3(this.pos.x, (this.type.crawler ? 0.35 : this.chestY ?? 1.2) * this.scale, this.pos.z);
   }
 }
 
@@ -253,6 +262,7 @@ export class ZombieManager {
     if (typeKey === 'drKaos' && !opts.weapon) opts.weapon = 'bossLaser';
     if (typeKey === 'alien' && !opts.weapon) opts.weapon = 'alienLaser';
     if (typeKey === 'alienQueen' && !opts.weapon) opts.weapon = 'queenLaser';
+    if (!opts.weapon && ZOMBIE_TYPES[typeKey].weapon) opts.weapon = ZOMBIE_TYPES[typeKey].weapon;
     const zb = new Zombie(typeKey, x, z, opts);
     zb.spawned = !!opts.spawned;
     this.scene.add(zb.mesh);
@@ -288,7 +298,7 @@ export class ZombieManager {
   alert(pos, radius) {
     let chasing = this.chasingCount;
     const near = [...this.list]
-      .filter((z) => z.alive && !z.alerted && z.pos.distanceTo(pos) < radius)
+      .filter((z) => z.alive && !z.alerted && !z.type.passive && z.pos.distanceTo(pos) < radius)
       .sort((a, b) => a.pos.distanceTo(pos) - b.pos.distanceTo(pos));
     for (const z of near) {
       if (chasing >= this.chaseCap && z.pos.distanceTo(pos) > 12) break;
@@ -330,7 +340,7 @@ export class ZombieManager {
     let best = maxT;
     let res = null;
     for (const z of this.list) {
-      if (!z.alive) continue;
+      if (!z.alive || z.friend) continue;
       // Kaba ön eleme
       tmp.subVectors(z.pos, o);
       const along = tmp.x * d.x + tmp.z * d.z;
@@ -354,6 +364,16 @@ export class ZombieManager {
   // cause: 'bullet' | 'melee' | 'explosion'
   damage(z, amount, part, cause = 'bullet', dir = null) {
     if (!z.alive) return { killed: false };
+    // Zararsız Ay canlıları ve dost olmuş ahtapot vurulmaz
+    if (z.type.passive || z.friend) {
+      this.game.particles.emit({ pos: z.chestPos, count: 5, colors: ['#fff59d', '#f8bbd0', '#fff'], speed: 2, up: 1, life: 0.5, size: 0.08, glow: true, gravity: -1 });
+      const now = performance.now();
+      if (now - (this.friendToast || 0) > 3500) {
+        this.friendToast = now;
+        this.game.hud.toast(`${z.type.name} sana zarar vermez, ona ateş etme!`);
+      }
+      return { killed: false, friend: true };
+    }
     // Kalkanlı boss: önce kalkan direkleri yıkılmalı
     if (z.shielded) {
       this.notice(z);
@@ -411,6 +431,12 @@ export class ZombieManager {
       z.removed = true;
       const blast = z.type.blast || EXPLODER_BLAST;
       game.explosives.explode(z.headPos, blast.radius, blast.damage, { source: 'exploder' });
+    } else if (z.type.creature) {
+      // Ay canlıları ışıltıya dönüşüp dağılır
+      this.scene.remove(z.mesh);
+      z.removed = true;
+      fx.emit({ pos: z.chestPos, count: 22, colors: [z.type.skin, z.type.gear, '#ffffff'], speed: 4, up: 3, life: 1.2, size: 0.13 * z.scale, glow: true, gravity: -0.5 });
+      game.audio.play('alien', z.pos, 0.8, 1.6);
     } else if (cause === 'explosion') {
       // Parçalanma
       this.scene.remove(z.mesh);
@@ -449,6 +475,10 @@ export class ZombieManager {
       }
       z.flash = Math.max(0, z.flash - dt);
       z.skinMat.emissive.setRGB(z.flash * 6, z.flash * 6, z.flash * 6);
+      if (z.type.passive || z.friend) {
+        this.updateFriendly(z, dt, ppos);
+        continue;
+      }
       // Teslim olan: diz çöker, eller yukarı, saldırmaz
       if (z.surrender) {
         z.vel.set(0, 0, 0);
@@ -561,6 +591,7 @@ export class ZombieManager {
             if (targetChild) game.hitChild(dmg, z.pos, child);
             else game.hitPlayer(dmg, z.pos);
             game.audio.play('bite', z.pos, 1, t.pitch);
+            if (!targetChild && !veh) this.touchEffects(t, player);
             if (t.knockback && !veh && !targetChild) player.push(dx, dz, t.knockback);
           }
         }
@@ -642,7 +673,9 @@ export class ZombieManager {
       z.phase += dt * (2 + moveSpeed * 2.2) / Math.sqrt(z.scale);
       const swing = Math.sin(z.phase) * Math.min(0.8, moveSpeed * 0.25);
       z.attackAnim = Math.max(0, z.attackAnim - dt * 3);
-      if (t.crawler) {
+      if (z.creatureAnim) {
+        z.creatureAnim(dt, moveSpeed);
+      } else if (t.crawler) {
         // Sürünme: kollar sırayla öne uzanıp gövdeyi çeker
         const c = Math.sin(z.phase * 0.8);
         z.armL.rotation.x = -1.0 + c * 0.6 * Math.min(1, moveSpeed + 0.2) - z.attackAnim * 0.5;
@@ -661,6 +694,9 @@ export class ZombieManager {
         z.inner.rotation.z = Math.sin(z.phase * 0.5) * 0.06 + limp * 0.08 * Math.max(0, Math.sin(z.phase));
         z.head.rotation.z = Math.sin(z.phase * 0.3) * 0.15 + limp * 0.1;
       }
+      // Yaylı zombi zıplar (vuruş kutusu da birlikte yükselir)
+      if (t.hop) z.inner.position.y = Math.abs(Math.sin(z.phase * 0.55)) * t.hop * Math.min(1, moveSpeed);
+      if (z.lookAnim) z.lookAnim(dt);
       if (t.exploder && z.fuse < 0) z.headMat.emissiveIntensity = 0.4 + Math.sin(z.phase * 2) * 0.25;
 
       z.mesh.position.copy(z.pos);
@@ -677,6 +713,61 @@ export class ZombieManager {
         if (dist < 45 && !t.human) game.audio.play(t.alien ? 'alien' : 'groan', z.pos, dist < 10 ? 1 : dist < 20 ? 0.8 : 0.5, t.alien ? t.pitch / 2.2 : t.pitch);
       }
     }
+  }
+
+  // Dokunuşun yan etkisi: üşütme, yakma, dayanıklılık kemirme
+  touchEffects(t, player) {
+    const now = performance.now();
+    const say = (text) => {
+      if (now - (this.effectToast || 0) < 5000) return;
+      this.effectToast = now;
+      this.game.hud.toast(text);
+    };
+    if (t.chill) {
+      player.chill = t.chill;
+      say('Üşüdün! Biraz yavaşladın');
+    }
+    if (t.burn) {
+      player.burn = t.burn;
+      say(t.burnText || 'Alev aldın! Birazdan söner');
+    }
+    if (t.drain) {
+      player.stamina = Math.max(0, player.stamina - t.drain);
+      say('Ruh kemirgesi dayanıklılığını kemirdi!');
+    }
+  }
+
+  // Zararsız canlılar gezinir, oyuncu yaklaşınca ona bakar
+  updateFriendly(z, dt, ppos) {
+    const dx = ppos.x - z.pos.x;
+    const dz = ppos.z - z.pos.z;
+    const near = Math.hypot(dx, dz) < 5;
+    let speed = 0;
+    if (near) {
+      z.yaw += angleDiff(z.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 3);
+    } else {
+      z.wanderTimer -= dt;
+      if (!z.wanderTarget || z.wanderTimer <= 0) {
+        // Doğduğu yerin çevresinden uzaklaşmaz
+        z.home = z.home || z.pos.clone();
+        z.wanderTarget = new THREE.Vector3(z.home.x + rand(-7, 7), 0, z.home.z + rand(-7, 7));
+        z.wanderTimer = rand(4, 9);
+      }
+      const wx = z.wanderTarget.x - z.pos.x;
+      const wz = z.wanderTarget.z - z.pos.z;
+      const wd = Math.hypot(wx, wz);
+      if (wd > 0.6) {
+        speed = z.type.speed;
+        z.pos.x += (wx / wd) * speed * dt;
+        z.pos.z += (wz / wd) * speed * dt;
+        z.yaw += angleDiff(z.yaw, Math.atan2(wx, wz)) * Math.min(1, dt * 3);
+        this.collision.resolveCircle(z.pos, z.radius, 1);
+      }
+    }
+    z.phase += dt * (2 + speed * 2);
+    if (z.creatureAnim) z.creatureAnim(dt, speed);
+    z.mesh.position.copy(z.pos);
+    z.mesh.rotation.y = z.yaw + Math.PI;
   }
 
   updateShooting(z, dt, dist, los, player) {

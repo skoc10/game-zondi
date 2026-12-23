@@ -31,12 +31,14 @@ import { LaunchMission } from '../levels/LaunchMission.js';
 import { StationMission } from '../levels/StationMission.js';
 import { SurvivalMission } from '../levels/SurvivalMission.js';
 import { SURVIVAL_LEVEL, loadRecord, formatSurvival } from '../levels/survivalLogic.js';
+import { QUEST_ITEMS } from '../entities/questItems.js';
 import { AnimalManager } from '../entities/Animals.js';
 import { PropManager } from '../entities/Props.js';
 import { ENDINGS, ESCAPE_NAMES, ALL_ENDINGS, unlockEnding } from '../levels/endings.js';
 import { PARTS, PART_IDS, PARTS_MAX, REPAIR_TIME, DAMAGED_SPOTS, choosePart, partCount } from '../vehicles/parts.js';
 import { GEAR, GEAR_SLOTS, SLOT_NAMES, BAG_MAX, FLASH_LEVELS, gearStats, equip, unequip, dropFromBag, pickUpGear } from '../player/gear.js';
-import { loadProgress, saveProgress, LAST_LEVEL, unlockLevel, isUnlocked } from './Progress.js';
+import { loadProgress, saveProgress, unlockLevel, isUnlocked } from './Progress.js';
+import { chapterOf, chapterByAction, nextChapter } from '../levels/story.js';
 import { applyLoadout } from '../levels/loadouts.js';
 import { loadSave, writeSave, clearSave, saveMatches, saveBlockReason, captureSave, applySave } from './SaveGame.js';
 import { randInt, chance, pickWeighted, rand, formatTime } from './math.js';
@@ -203,7 +205,7 @@ export class Game {
     const cont = document.getElementById('btn-continue');
     cont.style.display = prog ? '' : 'none';
     if (prog) {
-      const name = prog.level === SURVIVAL_LEVEL ? 'HAYATTA KAL' : `${prog.level}. BÖLÜM${prog.sub === 'space' ? ' (UZAY)' : ''}`;
+      const name = prog.level === SURVIVAL_LEVEL ? 'HAYATTA KAL' : `${chapterOf(prog.level, prog.sub).no}. BÖLÜM`;
       cont.textContent = `DEVAM ET: ${name}${save ? ' · KAYIT' : ''}`;
     }
     const rec = loadRecord();
@@ -326,7 +328,7 @@ export class Game {
     if (pylon.hp <= 0) {
       destroyPylon(this.world, pylon);
       this.explosives.explode(pylon.pos.clone().setY(2), 3.5, 40);
-      this.hud.toast(this.sub === 'space' ? 'Kristal yıkıldı!' : 'Kalkan direği yıkıldı!');
+      this.hud.toast(pylon.toast || 'Kalkan direği yıkıldı!');
     }
   }
 
@@ -444,16 +446,15 @@ export class Game {
         document.getElementById('fade').classList.remove('show');
         break;
       default:
-        // Bölüm seçimi: level-1 … level-4
+        // Bölüm seçimi: hikâye tablosundaki eylemler
         if (action.startsWith('gear-')) {
           this.gearAction(action);
           break;
         }
         if (action.startsWith('level-')) {
-          const sub = action === 'level-4s' ? 'space' : null;
-          const level = parseInt(action.slice(6), 10);
+          const c = chapterByAction(action);
           // Kilitli bölüm başlamaz
-          if (isUnlocked(level, sub)) this.newGame(level, null, sub);
+          if (c && isUnlocked(c.level, c.sub)) this.newGame(c.level, null, c.sub);
         }
         break;
     }
@@ -493,6 +494,9 @@ export class Game {
     const zz = z.pos.z;
     const off = () => rand(-0.6, 0.6);
     if (z.type.human) this.stats.scientists = (this.stats.scientists || 0) + 1;
+    // Kaos klonu lazer, Ay canlıları mermi ya da can bırakabilir
+    if (z.typeKey === 'kaosKlon' && chance(0.35)) this.pickups.spawn('weapon', x + off(), zz + off(), { weapon: 'laser', ammo: randInt(14, 24) });
+    if (z.type.creature && chance(0.4)) this.pickups.spawn(chance(0.7) ? 'ammo' : 'medkit', x + off(), zz + off());
     if (z.typeKey === 'chemist' && chance(0.5)) this.pickups.spawn(chance(0.5) ? 'medkit' : 'grenade', x + off(), zz + off());
     if (z.weapon && DROP_AMMO[z.weapon]) {
       const [a, b] = DROP_AMMO[z.weapon];
@@ -500,7 +504,7 @@ export class Game {
       z.armR.children.forEach((c) => { if (c.type === 'Group') c.visible = false; });
     }
     // Uzaylılar bazen lazer düşürür
-    if (z.type.alien && !z.type.boss && !z.type.flying && chance(0.45)) this.pickups.spawn('weapon', x + off(), zz + off(), { weapon: 'laser', ammo: randInt(14, 24) });
+    if (z.type.alien && !z.type.boss && !z.type.flying && !z.type.creature && chance(0.45)) this.pickups.spawn('weapon', x + off(), zz + off(), { weapon: 'laser', ammo: randInt(14, 24) });
     if (z.type.exploder && !z.removed && !z.type.alien) {
       // Gövdeden öldürülen patlayan zombinin kafası düşer
       z.head.visible = false;
@@ -776,6 +780,10 @@ export class Game {
         this.hud.toast('Çiğ et alındı — kamp ateşinde pişir');
         break;
       }
+      case 'quest':
+        this.hud.banner(QUEST_ITEMS[pk.quest].got, 2.5);
+        if (this.mission && this.mission.onQuestItem) this.mission.onQuestItem(pk.quest);
+        break;
       case 'gas':
         p.carryingGas = true;
         this.hud.toast('Benzin bidonu alındı! Bir kaçış aracına götür: araba, helikopter, uçak ya da tekne.');
@@ -924,7 +932,8 @@ export class Game {
   renderLevelLocks() {
     for (const el of document.querySelectorAll('#menu-levels [data-action^="level-"]')) {
       const action = el.dataset.action;
-      const open = isUnlocked(parseInt(action.slice(6), 10), action === 'level-4s' ? 'space' : null);
+      const c = chapterByAction(action);
+      const open = !!c && isUnlocked(c.level, c.sub);
       el.classList.toggle('locked', !open);
       if (!el.dataset.label) el.dataset.label = el.textContent;
       el.textContent = open ? el.dataset.label : `🔒 ${el.dataset.label}`;
@@ -935,7 +944,7 @@ export class Game {
   enterSpace() {
     const carry = { level: 4, sub: 'space', inventory: this.inventory.serialize(), health: this.player.health, armor: this.player.armor };
     saveProgress(carry);
-    unlockLevel(4, true);
+    unlockLevel(4, 'space');
     this.newGame(4, carry, 'space');
   }
 
@@ -1053,20 +1062,22 @@ export class Game {
       const r = unlockEnding(endingId);
       sub += `  ·  Bulunan sonlar: ${r.list.length}/${ALL_ENDINGS.length}${r.isNew ? ' (yeni!)' : ''}`;
     }
-    const hasNext = win && this.level < LAST_LEVEL;
+    const following = win ? nextChapter(this.level, this.sub) : null;
     // Kazanınca bölüm içi kayıt silinir; kaybedince kayıttan dönülebilir
     if (win) clearSave();
     const save = win ? null : loadSave();
     const load = document.getElementById('btn-load');
     load.style.display = saveMatches(save, this.level, this.sub) ? '' : 'none';
     // Sonraki bölüme eşyalarla devam
-    if (hasNext) unlockLevel(this.level + 1);
-    if (hasNext) saveProgress({ level: this.level + 1, inventory: this.inventory.serialize(), health: this.player.health, armor: this.player.armor });
+    if (following) {
+      unlockLevel(following.level, following.sub);
+      saveProgress({ level: following.level, sub: following.sub, inventory: this.inventory.serialize(), health: this.player.health, armor: this.player.armor });
+    }
     document.getElementById('end-title').textContent = title;
     document.getElementById('end-sub').textContent = sub;
     const next = document.getElementById('btn-next');
-    next.style.display = hasNext ? '' : 'none';
-    next.textContent = `${this.level + 1}. BÖLÜME DEVAM`;
+    next.style.display = following ? '' : 'none';
+    if (following) next.textContent = `${following.no}. BÖLÜME DEVAM`;
     const rows = this.mission && this.mission.endStats ? this.mission.endStats() : [
       ['Süre', formatTime(this.stats.time)],
       ['Öldürülen zombi', this.stats.kills],

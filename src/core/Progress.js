@@ -1,8 +1,8 @@
+import { STORY, stepOf } from '../levels/story.js';
+import { loadEndings } from '../levels/endings.js';
+
 // Bölüm ilerlemesi (bir sonraki bölüm ve taşınan eşyalar). Depolama yoksa sessizce çalışmaz.
 const KEY = 'zondi-ilerleme';
-
-export const LAST_LEVEL = 4;
-
 const UNLOCK_KEY = 'zondi-acik';
 
 export function loadProgress(storage = globalThis.localStorage) {
@@ -11,7 +11,8 @@ export function loadProgress(storage = globalThis.localStorage) {
     if (!raw) return null;
     const data = JSON.parse(raw);
     if (!data || typeof data !== 'object' || !Number.isInteger(data.level)) return null;
-    if (data.level < 2 || data.level > LAST_LEVEL) return null;
+    // 1. bölüm için ilerleme tutulmaz; hikâyede olmayan bölüm (hayatta kalma) geçersiz
+    if (stepOf(data.level, data.sub) < 1) return null;
     return data;
   } catch {
     return null;
@@ -26,41 +27,37 @@ export function saveProgress(data, storage = globalThis.localStorage) {
   }
 }
 
-// Bölüm kilitleri: bölüm bitirildikçe sıradaki açılır; 1. bölüm hep açık.
-// space: 4. bölümde fırlatmadan sonraki uzay istasyonu
+// Bölüm kilitleri: hikâyede açılmış en ileri bölümün sırası. 1. bölüm hep açık.
 export function loadUnlocked(storage = globalThis.localStorage) {
-  let level = 1;
-  let space = false;
+  let step = 0;
   try {
     const raw = storage && storage.getItem(UNLOCK_KEY);
     const d = raw ? JSON.parse(raw) : null;
-    if (d && Number.isInteger(d.level)) level = Math.max(1, Math.min(LAST_LEVEL, d.level));
-    if (d && d.space === true) space = true;
+    if (d && Number.isInteger(d.step)) step = d.step;
+    // Eski biçim: { level, space }
+    else if (d && Number.isInteger(d.level)) step = stepOf(d.level, d.space === true ? 'space' : null);
   } catch {
     // bozuk kayıt: sadece 1. bölüm
   }
-  // Eski oyuncular: kayıtlı ilerlemedeki bölüm de açık sayılır
+  // Kayıtlı ilerlemedeki bölüm de açık sayılır
   const prog = loadProgress(storage);
-  if (prog) {
-    level = Math.max(level, prog.level);
-    if (prog.level === LAST_LEVEL && prog.sub === 'space') space = true;
-  }
-  return { level, space: space && level >= LAST_LEVEL };
+  if (prog) step = Math.max(step, stepOf(prog.level, prog.sub));
+  // İstasyonu yeni bölümlerden önce bitirmiş oyuncular Ay'a gidebilir
+  if (loadEndings(storage).some((id) => id === 'victory' || id === 'hero' || id === 'peace')) step = Math.max(step, stepOf(8));
+  return Math.max(0, Math.min(STORY.length - 1, step));
 }
 
-export function unlockLevel(level, space = false, storage = globalThis.localStorage) {
-  const cur = loadUnlocked(storage);
-  const next = { level: Math.max(cur.level, Math.min(LAST_LEVEL, level)), space: cur.space || space };
+export function unlockLevel(level, sub = null, storage = globalThis.localStorage) {
+  const step = Math.max(loadUnlocked(storage), stepOf(level, sub));
   try {
-    if (storage) storage.setItem(UNLOCK_KEY, JSON.stringify(next));
+    if (storage) storage.setItem(UNLOCK_KEY, JSON.stringify({ step }));
   } catch {
     // kaydedilemezse oyun yine çalışır
   }
-  return next;
+  return step;
 }
 
 export function isUnlocked(level, sub = null, storage = globalThis.localStorage) {
-  const u = loadUnlocked(storage);
-  if (sub === 'space') return u.space;
-  return level <= u.level;
+  const i = stepOf(level, sub);
+  return i >= 0 && i <= loadUnlocked(storage);
 }

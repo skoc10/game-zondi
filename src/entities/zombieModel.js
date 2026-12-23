@@ -126,7 +126,7 @@ export function buildZombieModel(z) {
   head.add(0.24, 0.06, 0.02, 0, hh * 0.25, front - 0.01, '#1b3010');
   z.head.add(head.build(material));
   // Parlayan gözler (ayrı malzeme)
-  const eyeColor = fat ? '#ff6d00' : '#d4ff00';
+  const eyeColor = t.eyes || (fat ? '#ff6d00' : '#d4ff00');
   const eyes = new Voxels();
   eyes.add(0.09, 0.07, 0.02, -0.11, hh * 0.62, front - 0.012, eyeColor);
   eyes.add(0.09, 0.07, 0.02, 0.11, hh * 0.62, front - 0.012, eyeColor);
@@ -195,8 +195,99 @@ export function buildZombieModel(z) {
     z.armR.add(v.build(material));
   }
 
+  if (t.look) addLook(z, t, material, hw, hh);
   if (crawler) inner.position.y = 0;
   return g;
+}
+
+// Özel hallerin süsleri. Parlayan parçalar kendi malzemesini kullanır.
+function addLook(z, t, material, hw, hh) {
+  const glow = (color, k = 1.4) => new THREE.MeshLambertMaterial({ vertexColors: true, emissive: color, emissiveIntensity: k });
+  const headV = new Voxels();
+  const bodyV = new Voxels();
+  const front = -hw / 2;
+  if (t.look === 'iron') {
+    // Perçinli çelik plakalar ve çene
+    headV.add(hw + 0.05, 0.16, hw + 0.05, 0, 0.09, 0, '#546e7a');
+    for (const x of [-0.19, 0.19]) headV.add(0.05, 0.05, 0.04, x, 0.1, front - 0.03, '#cfd8dc');
+    for (const x of [-0.32, 0.32]) bodyV.add(0.26, 0.16, 0.42, x, 1.58, 0, '#546e7a');
+    for (const [x, y] of [[-0.24, 1.44], [0.24, 1.44], [-0.24, 1.04], [0.24, 1.04]]) bodyV.add(0.05, 0.05, 0.03, x, y, -0.235, '#eceff1');
+    for (const leg of [z.legL, z.legR]) {
+      const v = new Voxels();
+      v.add(0.26, 0.26, 0.3, 0, -0.5, 0, '#78909c');
+      leg.add(v.build(material));
+    }
+  } else if (t.look === 'ice') {
+    // Başında ve omuzlarında buz sarkıtları
+    const ice = glow('#4fc3f7', 0.5);
+    const v = new Voxels();
+    for (const [x, zz, h] of [[-0.15, -0.1, 0.22], [0, 0.02, 0.34], [0.15, -0.05, 0.24], [0.06, 0.15, 0.2], [-0.1, 0.14, 0.26]]) v.add(0.1, h, 0.1, x, hh + h / 2, zz, '#e1f5fe', 0, 0.5, 0);
+    for (const x of [-0.12, 0, 0.12]) v.add(0.05, 0.14, 0.05, x, 0.0, front - 0.02, '#e1f5fe');
+    z.head.add(v.build(ice));
+    const s = new Voxels();
+    for (const x of [-0.36, 0.36]) s.add(0.16, 0.26, 0.16, x, 1.66, 0, '#e1f5fe', 0, 0.6, 0);
+    z.inner.add(s.build(ice));
+  } else if (t.look === 'fire') {
+    // Alevden saç: yükselip alçalır
+    const v = new Voxels();
+    v.add(0.4, 0.14, 0.4, 0, 0.05, 0, '#ff6d00');
+    v.add(0.28, 0.2, 0.28, 0.02, 0.18, 0, '#ff9100');
+    v.add(0.16, 0.2, 0.16, -0.03, 0.34, 0.02, '#ffd740');
+    v.add(0.08, 0.14, 0.08, 0.01, 0.48, 0, '#fff59d');
+    const flame = v.build(glow('#ff6d00', 1.3));
+    flame.castShadow = false;
+    flame.position.y = hh;
+    z.head.add(flame);
+    for (const y of [1.0, 1.25]) bodyV.add(0.4, 0.05, 0.02, 0, y, -0.195, '#ffab40');
+    z.lookAnim = () => {
+      const k = Math.sin(z.phase * 4);
+      flame.scale.set(1 - k * 0.08, 1 + k * 0.22, 1 - k * 0.08);
+      flame.rotation.z = Math.sin(z.phase * 2.3) * 0.12;
+    };
+  } else if (t.look === 'volt') {
+    // Başında bobin, göğsünde pil
+    const v = new Voxels();
+    v.add(0.07, 0.3, 0.07, 0, hh + 0.15, 0, '#616161');
+    for (const y of [0.06, 0.16, 0.26]) v.add(0.2, 0.04, 0.2, 0, hh + y, 0, '#ffab00');
+    v.add(0.17, 0.17, 0.17, 0, hh + 0.38, 0, '#fff176');
+    const m = glow('#ffea00', 1);
+    z.head.add(v.build(m));
+    bodyV.add(0.26, 0.34, 0.08, 0, 1.28, -0.21, '#212121');
+    bodyV.add(0.14, 0.05, 0.03, 0, 1.38, -0.26, '#fff176');
+    bodyV.add(0.05, 0.14, 0.03, 0.02, 1.26, -0.26, '#fff176');
+    z.lookAnim = () => { m.emissiveIntensity = Math.sin(z.phase * 9) > 0.6 ? 2.6 : 0.8; };
+  } else if (t.look === 'spring') {
+    // Ayakkabı yerine yaylar, başında zıplayan anten
+    for (const leg of [z.legL, z.legR]) {
+      const v = new Voxels();
+      for (let i = 0; i < 4; i++) v.add(0.3 - (i % 2) * 0.08, 0.04, 0.3 - (i % 2) * 0.08, 0, -0.58 - i * 0.075, 0, i % 2 ? '#b0bec5' : '#eceff1');
+      leg.add(v.build(material));
+    }
+    headV.add(0.04, 0.26, 0.04, 0, hh + 0.13, 0, '#eceff1');
+    headV.add(0.14, 0.14, 0.14, 0, hh + 0.32, 0, '#ff4081');
+  } else if (t.look === 'kaos') {
+    // Dr. Kaos'un dağınık saçı, mor gözlüğü ve laboratuvar önlüğü
+    const hair = '#cfd8dc';
+    for (const [x, y, zz, r] of [[-0.24, 0.42, 0.05, 0.5], [0.24, 0.42, 0.05, -0.5], [-0.2, 0.6, 0.08, 0.3], [0.2, 0.6, 0.08, -0.3], [0, 0.64, 0.12, 0]]) headV.add(0.18, 0.2, 0.26, x, y, zz, hair, 0, 0, r);
+    for (const x of [-0.12, 0.12]) {
+      headV.add(0.19, 0.03, 0.03, x, hh * 0.62 + 0.08, front - 0.03, '#6a1b9a');
+      headV.add(0.19, 0.03, 0.03, x, hh * 0.62 - 0.08, front - 0.03, '#6a1b9a');
+      headV.add(0.03, 0.19, 0.03, x - 0.085, hh * 0.62, front - 0.03, '#6a1b9a');
+      headV.add(0.03, 0.19, 0.03, x + 0.085, hh * 0.62, front - 0.03, '#6a1b9a');
+    }
+    bodyV.add(0.66, 0.4, 0.42, 0, 0.72, 0.02, t.cloth);
+    bodyV.add(0.1, 0.5, 0.03, 0, 1.26, -0.195, '#6a1b9a');
+    bodyV.add(0.12, 0.1, 0.03, -0.18, 1.36, -0.2, '#76ff03');
+  }
+  if (headV.parts.length) z.head.add(headV.build(material));
+  if (bodyV.parts.length) z.inner.add(bodyV.build(material));
+  if (t.boss) {
+    // Kalkan küresi: görev açıp kapatır
+    z.shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(1.4, 16, 12), new THREE.MeshBasicMaterial({ color: '#d500f9', transparent: true, opacity: 0.2, depthWrite: false }));
+    z.shieldMesh.position.y = 1.1;
+    z.shieldMesh.visible = false;
+    z.inner.add(z.shieldMesh);
+  }
 }
 
 // Zombi sahneden kalkınca geometrileri serbest bırak (paylaşılan kutu geometrisi hariç)

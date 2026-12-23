@@ -8,7 +8,7 @@ describe('3. bölüm: nükleer tesis', () => {
   it('patlama yarıçapı dışında kalan kurtulur', () => {
     expect(survivesNuke(SAFE_DIST + 1)).toBe(true);
     expect(survivesNuke(SAFE_DIST - 1)).toBe(false);
-    expect(BOMB_TIME).toBe(90);
+    expect(BOMB_TIME).toBe(120);
   });
   it('boss %50 ve %25 eşiklerinde birer kez zombi çağırır', () => {
     expect(summonWaves(1, 0.6)).toBe(0);
@@ -17,13 +17,14 @@ describe('3. bölüm: nükleer tesis', () => {
     expect(summonWaves(0.3, 0.2)).toBe(1);
     expect(summonWaves(1, 0.1)).toBe(2);
   });
-  it('görev aşamaları: boss → bomba → kaç → bitti', () => {
+  it('görev aşamaları: boss → özel C4 → bomba → kaç → bitti', () => {
     expect(reactorStage({ bossAlive: true, planted: false, nuked: false })).toBe('boss');
-    expect(reactorStage({ bossAlive: false, planted: false, nuked: false })).toBe('plant');
+    expect(reactorStage({ bossAlive: false, hasC4: false, planted: false, nuked: false })).toBe('c4');
+    expect(reactorStage({ bossAlive: false, hasC4: true, planted: false, nuked: false })).toBe('plant');
     expect(reactorStage({ bossAlive: false, planted: true, nuked: false })).toBe('escape');
     expect(reactorStage({ bossAlive: false, planted: true, nuked: true })).toBe('done');
   });
-  it('bilim insanları insandır; Dr. Kaos kafadan 6, gövdeden 12 vuruşta ölür', () => {
+  it('bilim insanları insandır; Dr. Kaos kafadan 4, gövdeden 8 vuruşta ölür', () => {
     expect(ZOMBIE_TYPES.scientist.human).toBe(true);
     const t = ZOMBIE_TYPES.drKaos;
     const shots = (part) => {
@@ -32,8 +33,8 @@ describe('3. bölüm: nükleer tesis', () => {
       while (s.health > 0 && n < 50) { s = damageZombie(s, WEAPONS.laser.damage, part, t.headMult); n++; }
       return n;
     };
-    expect(shots('head')).toBe(6);
-    expect(shots('body')).toBe(12);
+    expect(shots('head')).toBe(4);
+    expect(shots('body')).toBe(8);
   });
   it('lazer tabancası 1 vuruşluk otomatik silahtır', () => {
     expect(WEAPONS.laser.damage).toBe(30);

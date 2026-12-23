@@ -12,6 +12,23 @@ export function applyLoadout(level, inventory, player, sub = null) {
     inventory.addItem('c4', 2);
     inventory.select(3);
     player.armor = 50;
+  } else if (level === 6 || level === 7) {
+    inventory.addWeapon('pistol', 48);
+    inventory.addWeapon('shotgun', 30);
+    inventory.addWeapon('smg', 180);
+    inventory.addItem('grenade', 4);
+    inventory.addItem('c4', 2);
+    inventory.select(3);
+    player.armor = 100;
+  } else if (level === 8 || level === 9) {
+    inventory.addWeapon('pistol', 48);
+    inventory.addWeapon('shotgun', 36);
+    inventory.addWeapon('smg', 180);
+    inventory.addWeapon('rocket', 5);
+    inventory.addWeapon('laser', 96);
+    inventory.addItem('grenade', 4);
+    inventory.select(8);
+    player.armor = 100;
   } else if (level === 5) {
     // Hayatta kalma: az mermi, avlanmak için
     inventory.addWeapon('pistol', 18);

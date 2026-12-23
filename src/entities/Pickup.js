@@ -3,8 +3,9 @@ import * as M from '../world/models.js';
 import { WEAPONS, THROWABLES } from '../weapons/weaponData.js';
 import { GEAR, FLASH_LEVELS } from '../player/gear.js';
 import { PARTS } from '../vehicles/parts.js';
+import { QUEST_ITEMS } from './questItems.js';
 
-// type: weapon | ammo | grenade | tnt | c4 | head | armor | medkit | gas | meat | gear | flashlight | part
+// type: weapon | ammo | grenade | tnt | c4 | head | armor | medkit | gas | meat | gear | flashlight | part | quest (görev eşyası)
 const BUILDERS = {
   ammo: () => M.ammoBoxModel(),
   grenade: M.grenadeModel,
@@ -17,7 +18,7 @@ const BUILDERS = {
   meat: M.meatModel,
 };
 
-const RING = { part: '#4dd0e1', gear: '#ce93d8', flashlight: '#ffe082', meat: '#ff8a80', gas: '#ff7043', weapon: '#fff59d', head: '#b2ff59', armor: '#64b5f6', medkit: '#ef9a9a' };
+const RING = { quest: '#ea80fc', part: '#4dd0e1', gear: '#ce93d8', flashlight: '#ffe082', meat: '#ff8a80', gas: '#ff7043', weapon: '#fff59d', head: '#b2ff59', armor: '#64b5f6', medkit: '#ef9a9a' };
 
 export function pickupLabel(p) {
   switch (p.type) {
@@ -34,6 +35,7 @@ export function pickupLabel(p) {
     case 'gear': return `${GEAR[p.gear].name} al`;
     case 'flashlight': return `${FLASH_LEVELS[p.level].name} al`;
     case 'part': return `${PARTS[p.part].name} al`;
+    case 'quest': return `${QUEST_ITEMS[p.quest].name} al`;
     default: return 'Al';
   }
 }
@@ -47,7 +49,7 @@ export class PickupManager {
 
   spawn(type, x, z, data = {}) {
     const g = new THREE.Group();
-    const model = type === 'weapon' ? M.WEAPON_MODELS[data.weapon]() : type === 'gear' ? M.gearModel(data.gear) : type === 'flashlight' ? M.flashlightItemModel(data.level) : type === 'part' ? M.vehiclePartModel(data.part) : BUILDERS[type]();
+    const model = type === 'weapon' ? M.WEAPON_MODELS[data.weapon]() : type === 'gear' ? M.gearModel(data.gear) : type === 'flashlight' ? M.flashlightItemModel(data.level) : type === 'part' ? M.vehiclePartModel(data.part) : type === 'quest' ? QUEST_ITEMS[data.quest].model() : BUILDERS[type]();
     const s = type === 'weapon' ? 1.5 : type === 'gas' ? 1.6 : 1.4;
     model.scale.setScalar(s);
     g.add(model);
@@ -56,7 +58,7 @@ export class PickupManager {
     this.scene.add(g);
     const p = {
       type, ...data, mesh: g, model, pos: new THREE.Vector3(x, 0, z),
-      life: type === 'gas' || data.persist ? Infinity : type === 'head' ? 45 : type === 'meat' || type === 'gear' || type === 'flashlight' || type === 'part' ? 150 : 75,
+      life: type === 'gas' || type === 'quest' || data.persist ? Infinity : type === 'head' ? 45 : type === 'meat' || type === 'gear' || type === 'flashlight' || type === 'part' ? 150 : 75,
       phase: Math.random() * 6,
     };
     this.list.push(p);

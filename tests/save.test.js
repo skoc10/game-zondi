@@ -22,7 +22,7 @@ describe('bölüm içi kayıt', () => {
     const st = memoryStorage();
     st.setItem('zondi-kayit', '{bozuk');
     expect(loadSave(st)).toBeNull();
-    st.setItem('zondi-kayit', JSON.stringify({ v: 1, level: 9, player: { x: 0, z: 0 } }));
+    st.setItem('zondi-kayit', JSON.stringify({ v: 1, level: 99, player: { x: 0, z: 0 } }));
     expect(loadSave(st)).toBeNull();
     st.setItem('zondi-kayit', JSON.stringify({ v: 1, level: 2 }));
     expect(loadSave(st)).toBeNull();

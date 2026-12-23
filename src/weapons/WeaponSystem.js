@@ -193,7 +193,7 @@ export class WeaponSystem {
     let best = null;
     let bestAng = 0.13;
     for (const z of g.zombies.list) {
-      if (!z.alive) continue;
+      if (!z.alive || z.type.passive || z.friend) continue;
       const target = z.headless ? z.chestPos : z.chestPos.lerp(z.headPos, 0.5);
       tmpV.subVectors(target, eye);
       const d = tmpV.length();
@@ -358,7 +358,7 @@ export class WeaponSystem {
       let best = null;
       let bd = w.range + 0.5;
       for (const z of g.zombies.list) {
-        if (!z.alive) continue;
+        if (!z.alive || z.type.passive || z.friend) continue;
         tmpV.subVectors(z.chestPos, eye);
         const d = Math.hypot(tmpV.x, tmpV.z) - z.radius;
         if (d > bd) continue;

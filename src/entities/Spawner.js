@@ -3,6 +3,15 @@ import { MAP_HALF, CAR_POS } from '../world/World.js';
 import { BASE } from '../world/regions.js';
 import { shiftPoint } from '../world/layout.js';
 
+// Bölüme göre ortaya çıkan özel zombiler [tür, ağırlık, kaçıncı saniyeden sonra]
+const SPECIAL_ZOMBIES = {
+  2: [['spring', 1.2, 170]],
+  3: [['spring', 1.5, 20], ['ice', 1.2, 40]],
+  4: [['iron', 1.5, 0], ['ice', 1.5, 0], ['fire', 1.5, 0], ['volt', 1.2, 0], ['spring', 1.5, 0], ['kaosKlon', 1.5, 0]],
+  5: [['spring', 1, 90], ['ice', 1, 150], ['fire', 1, 200], ['volt', 1, 250], ['iron', 1, 300]],
+  6: [['iron', 1.5, 0], ['ice', 1.5, 20], ['fire', 1.2, 40], ['volt', 1.2, 60], ['spring', 1.5, 0], ['kaosKlon', 1, 30]],
+};
+
 // Zombi doğurucu: zamanla zorlaşır, gece iki kat hızlı.
 export class Spawner {
   constructor(zombies, collision) {
@@ -28,6 +37,7 @@ export class Spawner {
     if (e > 50) w.push(['exploder', 2.5]);
     if (e > 80) w.push(['armored', 2 + night * 2]);
     if (e > 100) w.push(['big', 1 + night * 2.5]);
+    for (const [type, weight, from] of SPECIAL_ZOMBIES[this.zombies.game.level] || []) if (e > from) w.push([type, weight]);
     return w;
   }
 
@@ -132,7 +142,7 @@ export class Spawner {
     const difficulty = Math.min(1, this.elapsed / 600);
     // Sınır oyuncunun 150 m çevresini sayar; zombiler bu alana yayılır
     const boost = this.boost || 1;
-    const maxActive = Math.min(34 * boost, Math.round((14 + difficulty * 8) * (1 + night * 0.5) * boost));
+    const maxActive = Math.min(34 * boost, Math.round((12 + difficulty * 7) * (1 + night * 0.5) * boost));
     const interval = ((night > 0.5 ? 1.0 : 1.8) * (1 - difficulty * 0.3)) / boost;
     this.timer = interval * rand(0.7, 1.3);
     if (this.zombies.countNear(player.pos.x, player.pos.z, 150) >= maxActive) return;

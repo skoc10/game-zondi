@@ -1,5 +1,5 @@
 // 3. bölümün saf kuralları (test edilir)
-export const BOMB_TIME = 90;
+export const BOMB_TIME = 120;
 export const SAFE_DIST = 140;
 export const PLANT_TIME = 3;
 
@@ -15,9 +15,10 @@ export function summonWaves(prevFrac, frac) {
   return n;
 }
 
-export function reactorStage({ bossAlive, planted, nuked }) {
+export function reactorStage({ bossAlive, hasC4 = true, planted, nuked }) {
   if (nuked) return 'done';
   if (planted) return 'escape';
   if (bossAlive) return 'boss';
+  if (!hasC4) return 'c4';
   return 'plant';
 }

@@ -264,7 +264,7 @@ export class SpaceWorld extends World {
     g.add(orb);
     g.position.set(x, 0, z);
     this.root.add(g);
-    const pylon = { mesh: g, orb, pos: new THREE.Vector3(x, 1.5, z), hp: 150, alive: true };
+    const pylon = { mesh: g, orb, pos: new THREE.Vector3(x, 1.5, z), hp: 90, alive: true, toast: 'Kristal yıkıldı!' };
     pylon.box = this.collision.add(boxFromBase(x, 0, z, 0.8, 3.4, 0.8, { kind: 'pylon', ref: pylon }));
     this.pylons.push(pylon);
     return pylon;

@@ -21,8 +21,8 @@ export function explosionDamage(dist, radius, damage) {
 // Bir "vuruş": tabanca mermisi, levye darbesi, makineli mermisi. Zombi canları bunun katı.
 export const HIT = 30;
 
-// Oyuncu %20 daha dayanıklı: gelen hasar 1.2'ye bölünür
-export const PLAYER_TOUGHNESS = 1.2;
+// Oyuncu %45 daha dayanıklı: gelen hasar 1.45'e bölünür
+export const PLAYER_TOUGHNESS = 1.45;
 
 // part: 'head' | 'body' | 'blast'
 // Kask ilk kafa vuruşunu, yelek ilk gövde vuruşunu tamamen yutar (+1 vuruş).

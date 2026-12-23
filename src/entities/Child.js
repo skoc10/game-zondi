@@ -15,8 +15,8 @@ export class Child {
     this.pos = new THREE.Vector3(x, 0, z);
     this.yaw = 0;
     this.state = 'hiding'; // hiding | following | inVehicle | dead | safe
-    this.health = 80;
-    this.maxHealth = 80;
+    this.health = 120;
+    this.maxHealth = 120;
     this.radius = 0.3;
     this.vehicle = null;
     this.trail = [];
@@ -205,7 +205,7 @@ export class Child {
     // Yakındaki zombiden panik
     let panic = false;
     for (const z of g.zombies.list) {
-      if (z.alive && Math.abs(z.pos.x - this.pos.x) < 4 && Math.abs(z.pos.z - this.pos.z) < 4 && z.pos.distanceTo(this.pos) < 4) {
+      if (z.alive && !z.type.passive && !z.friend && Math.abs(z.pos.x - this.pos.x) < 4 && Math.abs(z.pos.z - this.pos.z) < 4 && z.pos.distanceTo(this.pos) < 4) {
         panic = true;
         break;
       }

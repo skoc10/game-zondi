@@ -157,6 +157,51 @@ export function c4Model() {
   return g;
 }
 
+// Reaktörü patlatan özel C4: Dr. Kaos'un yaptığı dört paketli, ekranlı bomba
+export function superC4Model() {
+  const g = new THREE.Group();
+  part(g, 0.62, 0.1, 0.44, 0, -0.04, 0, '#263238');
+  for (const x of [-0.21, -0.07, 0.07, 0.21]) part(g, 0.12, 0.14, 0.36, x, 0.08, 0, '#c6bd8f');
+  part(g, 0.64, 0.05, 0.07, 0, 0.13, -0.12, '#ffb300');
+  part(g, 0.64, 0.05, 0.07, 0, 0.13, 0.12, '#ffb300');
+  part(g, 0.3, 0.1, 0.2, 0, 0.19, 0, '#111');
+  part(g, 0.24, 0.02, 0.1, 0, 0.25, 0.02, glowMat('#ff1744', 2.2));
+  part(g, 0.02, 0.3, 0.02, 0.27, 0.27, -0.16, '#cfd8dc');
+  const led = part(g, 0.06, 0.06, 0.06, 0.27, 0.44, -0.16, glowMat('#ea80fc', 3));
+  led.name = 'led';
+  for (const [z, c] of [[-0.17, '#e53935'], [0, '#1e88e5'], [0.17, '#fdd835']]) part(g, 0.6, 0.02, 0.02, 0, 0.16, z, c);
+  return g;
+}
+
+// DNA tüpü: cam tüpün içinde renkli sarmal
+export function dnaModel(color = '#76ff03') {
+  const g = new THREE.Group();
+  part(g, 0.26, 0.07, 0.26, 0, -0.28, 0, '#455a64');
+  part(g, 0.26, 0.07, 0.26, 0, 0.32, 0, '#455a64');
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.75;
+    const y = -0.2 + i * 0.075;
+    const x = Math.cos(a) * 0.07;
+    const z = Math.sin(a) * 0.07;
+    part(g, 0.045, 0.045, 0.045, x, y, z, glowMat(color, 1.8));
+    part(g, 0.045, 0.045, 0.045, -x, y, -z, glowMat('#ffffff', 1));
+    const bar = part(g, 0.14, 0.012, 0.012, 0, y, 0, '#eceff1');
+    bar.rotation.y = -a;
+  }
+  part(g, 0.22, 0.54, 0.22, 0, 0.02, 0, mat('#e1f5fe', { transparent: true, opacity: 0.22, depthWrite: false }));
+  return g;
+}
+
+export function moonCrystalModel() {
+  const g = new THREE.Group();
+  for (const [x, z, h, r] of [[0, 0, 0.6, 0], [0.14, 0.05, 0.36, 0.35], [-0.13, 0.06, 0.4, -0.3], [0.02, -0.13, 0.3, 0.2]]) {
+    const c = part(g, 0.13, h, 0.13, x, h / 2 - 0.25, z, glowMat('#40c4ff', 1.6));
+    c.rotation.z = -r;
+    c.rotation.y = 0.8;
+  }
+  return g;
+}
+
 export function zombieHeadModel() {
   const g = new THREE.Group();
   part(g, 0.42, 0.5, 0.42, 0, 0, 0, glowMat('#8dff4a', 0.6));
