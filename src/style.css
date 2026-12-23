@@ -277,3 +277,30 @@ body.touch #vehicle-panel .bar { margin: 1px 0; }
 #watch .w-foot b { pointer-events: auto; cursor: pointer; font-size: 20px; padding: 0 14px; color: #fff; }
 #watch .w-count.alert { color: #ff8a80; font-weight: bold; }
 body.watching #banner, body.watching #toasts, body.watching #crosshair, body.watching #prompt, body.watching #hitmarker { visibility: hidden; }
+
+/* Dürbün */
+#scope { position: absolute; inset: 0; display: none; background: radial-gradient(circle at center, transparent 0, transparent 38vmin, rgba(0, 0, 0, 0.9) 39.5vmin, #000 41vmin); }
+#scope.show { display: block; }
+#scope i { position: absolute; background: rgba(0, 0, 0, 0.85); }
+#scope i:first-child { left: calc(50% - 1px); width: 2px; top: 10vmin; bottom: 10vmin; }
+#scope i:last-child { top: calc(50% - 1px); height: 2px; left: calc(50% - 40vmin); right: calc(50% - 40vmin); }
+#scope::after { content: ''; position: absolute; left: calc(50% - 3px); top: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: #ff1744; }
+/* Elde olmayan eşya çubukta yer kaplamaz */
+.slot.empty { display: none; }
+#slots.many .slot { width: 50px; font-size: 10px; }
+body.touch #slots.many .slot { width: 36px; font-size: 8px; }
+/* Silah desenleri */
+#menu-skins, #menu-levels, #menu-main { overflow-y: auto; }
+#menu-skins .menu-box { margin: auto; gap: 8px; }
+#menu-skins .menu-item { padding: 6px 10px; font-size: 14px; letter-spacing: 0; }
+#menu-skins .menu-item.sel { border-color: #ffeb3b; }
+#skin-weapons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+#skin-preview { width: min(460px, 100%); aspect-ratio: 46 / 17; margin: 0 auto; border-radius: 8px; border: 2px solid rgba(255, 255, 255, 0.15); }
+#skin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+#skin-grid .menu-item { display: flex; align-items: center; gap: 8px; text-align: left; }
+#skin-grid i { flex: none; width: 34px; height: 34px; border-radius: 5px; background: #555 center / cover; image-rendering: pixelated; }
+#skin-draw { display: flex; gap: 14px; justify-content: center; align-items: center; }
+#skin-board { width: 192px; height: 192px; flex: none; image-rendering: pixelated; border: 2px solid #ffeb3b; border-radius: 4px; cursor: crosshair; touch-action: none; }
+#skin-palette { display: grid; grid-template-columns: repeat(7, 34px); gap: 5px; margin-bottom: 8px; }
+#skin-palette .menu-item { height: 34px; padding: 0; font-size: 11px; line-height: 30px; }
+@media (max-height: 760px) { #menu-levels .menu-box { margin: auto; gap: 6px; } #menu-levels .menu-item { padding: 7px 12px; font-size: 15px; } #menu-main { align-items: flex-start; } #menu-main .menu-box { margin: auto; gap: 6px; } #menu-main .menu-item { padding: 8px 14px; } #menu-main h1 { margin: 0; } }

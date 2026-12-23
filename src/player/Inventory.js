@@ -1,4 +1,4 @@
-import { WEAPONS, SLOTS, GUNS, ITEM_MAX } from '../weapons/weaponData.js';
+import { WEAPONS, SLOTS, GUNS, MELEE, KEY_GROUPS, ITEM_MAX } from '../weapons/weaponData.js';
 import { emptyParts, sanitizeParts, partCount, PARTS_MAX } from '../vehicles/parts.js';
 import { emptyGear, sanitizeGear, FLASH_LEVELS } from './gear.js';
 
@@ -8,9 +8,11 @@ export class Inventory {
   }
 
   reset() {
-    this.owned = { crowbar: true, pistol: false, shotgun: false, smg: false, rocket: false, laser: false };
-    this.mag = { pistol: 0, shotgun: 0, smg: 0, rocket: 0, laser: 0 };
-    this.reserve = { pistol: 0, shotgun: 0, smg: 0, rocket: 0, laser: 0 };
+    // Levye ve bıçak hep yanında
+    this.owned = Object.fromEntries([...MELEE, ...GUNS].map((id) => [id, id === 'crowbar' || id === 'knife']));
+    this.mag = Object.fromEntries(GUNS.map((id) => [id, 0]));
+    this.reserve = Object.fromEntries(GUNS.map((id) => [id, 0]));
+    this.lastOfKey = {};
     this.counts = { grenade: 0, head: 0, tnt: 0, c4: 0 };
     this.throwKind = 'grenade';
     this.active = 0;
@@ -38,7 +40,7 @@ export class Inventory {
       if (!src || typeof src !== 'object') continue;
       for (const k of Object.keys(this[key])) {
         const v = src[k];
-        if (key === 'owned') this.owned[k] = k === 'crowbar' ? true : !!v;
+        if (key === 'owned') this.owned[k] = k === 'crowbar' || k === 'knife' ? true : !!v;
         else if (Number.isFinite(v) && v >= 0) this[key][k] = Math.floor(v);
       }
     }
@@ -84,6 +86,18 @@ export class Inventory {
     return true;
   }
 
+  // Sayı tuşu: gruptaki son kullanılan silah; zaten eldeyse sıradaki
+  selectKey(k) {
+    const group = KEY_GROUPS[k];
+    if (!group) return false;
+    const have = group.filter((id) => this.hasSlot(SLOTS.indexOf(id)));
+    if (!have.length) return false;
+    const cur = have.indexOf(this.activeId);
+    const id = cur >= 0 ? have[(cur + 1) % have.length] : have.includes(this.lastOfKey[k]) ? this.lastOfKey[k] : have[0];
+    this.lastOfKey[k] = id;
+    return this.select(SLOTS.indexOf(id));
+  }
+
   cycle(dir) {
     const n = SLOTS.length;
     for (let k = 1; k <= n; k++) {
@@ -103,7 +117,7 @@ export class Inventory {
       this.fixThrowKind();
       return;
     }
-    for (const id of ['laser', 'smg', 'shotgun', 'pistol', 'rocket']) {
+    for (const id of ['laser', 'smg', 'shotgun', 'pistol', 'awm', 'sniper', 'rocket']) {
       if (this.owned[id]) {
         this.active = SLOTS.indexOf(id);
         return;
@@ -113,10 +127,11 @@ export class Inventory {
   }
 
   // Yeni silahsa true döner (otomatik seçim için)
-  addWeapon(id, ammo) {
+  addWeapon(id, ammo = 0) {
     const w = WEAPONS[id];
     const isNew = !this.owned[id];
     this.owned[id] = true;
+    if (w.kind === 'melee') return isNew;
     if (isNew) {
       const inMag = Math.min(ammo, w.mag);
       this.mag[id] = inMag;

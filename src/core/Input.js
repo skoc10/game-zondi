@@ -86,7 +86,7 @@ export class Input {
       fire: false, firePressed: false, aim: false, sprint: false,
       interact: false, interactPressed: false,
       jump: false, reload: false, flashlight: false, save: false, eat: false, drink: false, inventory: false, watch: false, camPrev: false, camNext: false,
-      next: false, prev: false, slot: -1, detonate: false, pause: false,
+      next: false, prev: false, slot: -1, key: -1, detonate: false, pause: false,
       menuUp: false, menuDown: false, menuLeft: false, menuRight: false,
       confirm: false, back: false,
       // Araç kontrolleri
@@ -144,7 +144,8 @@ export class Input {
     s.pause = kp.has('Escape') || kp.has('KeyP');
     s.next = this.wheel > 0 || kp.has('KeyQ');
     s.prev = this.wheel < 0;
-    for (let i = 1; i <= 9; i++) if (kp.has('Digit' + i)) s.slot = i - 1;
+    for (let i = 1; i <= 9; i++) if (kp.has('Digit' + i)) s.key = i - 1;
+    if (kp.has('Digit0')) s.key = 9;
     s.menuUp = kp.has('ArrowUp') || kp.has('KeyW');
     s.menuDown = kp.has('ArrowDown') || kp.has('KeyS');
     s.menuLeft = kp.has('ArrowLeft') || kp.has('KeyA');

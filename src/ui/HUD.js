@@ -1,10 +1,10 @@
-import { WEAPONS, SLOTS, THROWABLES } from '../weapons/weaponData.js';
+import { WEAPONS, SLOTS, GUNS, MELEE, THROWABLES, keyOf } from '../weapons/weaponData.js';
 import { glyph } from '../core/Gamepad.js';
 import { speedFactor } from '../vehicles/parts.js';
 import { angleDiff, formatTime } from '../core/math.js';
 import { GAS_REQUIRED } from '../world/World.js';
 
-const SLOT_LABELS = ['Levye', 'Tabanca', 'Pompalı', 'Makineli', 'Roket', 'Bomba', 'TNT', 'C4', 'Lazer'];
+const SLOT_LABELS = { throwable: 'Bomba', rocket: 'Roket' };
 const $ = (id) => document.getElementById(id);
 
 export class HUD {
@@ -19,16 +19,16 @@ export class HUD {
       time: $('time-label'), kills: $('kill-count'),
       prompt: $('prompt'), promptKey: $('prompt-key'), promptText: $('prompt-text'), promptBar: $('prompt-bar'),
       compass: $('compass-strip'), toasts: $('toasts'), hurt: $('hurt'), hurtDir: $('hurt-dir'),
-      crosshair: $('crosshair'), hitmarker: $('hitmarker'), banner: $('banner'), flash: $('flashlight-state'), saveHint: $('save-hint'),
+      crosshair: $('crosshair'), scope: $('scope'), hitmarker: $('hitmarker'), banner: $('banner'), flash: $('flashlight-state'), saveHint: $('save-hint'),
       lowhp: $('lowhp'),
       gasRow: $('gas-row'), childRows: $('child-rows'),
       vPanel: $('vehicle-panel'), vName: $('veh-name'), vSpeed: $('veh-speed'), vFuel: $('veh-fuel'),
       vHp: $('veh-hp'), vExtra: $('veh-extra'), vHelp: $('veh-help'), weaponPanel: $('bottom-right'),
     };
-    this.slotEls = SLOTS.map((_, i) => {
+    this.slotEls = SLOTS.map((id) => {
       const d = document.createElement('div');
       d.className = 'slot';
-      d.innerHTML = `<span class="slot-key">${i + 1}</span><span class="slot-name">${SLOT_LABELS[i]}</span><span class="slot-count"></span>`;
+      d.innerHTML = `<span class="slot-key">${keyOf(id)}</span><span class="slot-name">${SLOT_LABELS[id] || WEAPONS[id].name}</span><span class="slot-count"></span>`;
       this.el.slots.appendChild(d);
       return d;
     });
@@ -161,6 +161,9 @@ export class HUD {
       if (cel.textContent !== String(c)) cel.textContent = c;
     }
     this.el.slots.classList.toggle('pad', dev === 'pad');
+    this.el.slots.classList.toggle('many', SLOTS.filter((_, i) => inv.hasSlot(i)).length > 9);
+    // Dürbün
+    this.el.scope.classList.toggle('show', g.weapons.scoped && p.alive && !veh);
 
     // Görev
     const m = g.mission;
@@ -218,14 +221,14 @@ export class HUD {
     if (this.hitTimer <= 0) this.el.hitmarker.classList.remove('show');
     const spread = 1 + p.speed * 0.6 + (p.onGround ? 0 : 6) - g.weapons.aim * 4;
     this.el.crosshair.style.setProperty('--gap', `${Math.max(3, 6 + spread)}px`);
-    this.el.crosshair.classList.toggle('melee', id === 'crowbar');
+    this.el.crosshair.classList.toggle('melee', MELEE.includes(id));
     // Hedefte kırmızı; ateşli silahla nişan alınca kırmızı nokta + halka
     const w = g.weapons;
     this.el.crosshair.classList.toggle('target', !!w.onTarget);
     this.el.crosshair.classList.toggle('head', w.onTarget === 'head');
-    this.el.crosshair.classList.toggle('ads', w.aim > 0.6 && ['pistol', 'shotgun', 'smg', 'rocket', 'laser'].includes(id));
+    this.el.crosshair.classList.toggle('ads', w.aim > 0.6 && GUNS.includes(id));
     // Araçta nişangah sadece silahlı araçlarda
-    this.el.crosshair.style.display = !veh || veh.typeKey === 'tank' || veh.typeKey === 'heli' ? '' : 'none';
+    this.el.crosshair.style.display = (!veh && !g.weapons.scoped) || (veh && (veh.typeKey === 'tank' || veh.typeKey === 'heli')) ? '' : 'none';
 
     if (this.bannerTimer > 0) {
       this.bannerTimer -= dt;

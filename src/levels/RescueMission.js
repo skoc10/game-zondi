@@ -273,7 +273,7 @@ export function updateTurrets(g, dt) {
     let best = null;
     let bd = 26;
     for (const z of g.zombies.list) {
-      if (!z.alive || z.type.human) continue;
+      if (!z.alive || z.type.human || z.type.passive) continue;
       const d = Math.hypot(z.pos.x - t.x, z.pos.z - t.z);
       if (d < bd && g.collision.lineOfSight(t.x, 1.5, t.z, z.pos.x, 1.2 * z.scale, z.pos.z)) {
         bd = d;

@@ -173,7 +173,7 @@ export function buildFacility(world) {
     const orb = part(g, 0.7, 0.7, 0.7, 0, 3.3, 0, glowMat('#d500f9', 2.5));
     g.position.set(x, 0, z);
     world.root.add(g);
-    const pylon = { mesh: g, orb, pos: new THREE.Vector3(x, 1.5, z), hp: 180, alive: true };
+    const pylon = { mesh: g, orb, pos: new THREE.Vector3(x, 1.5, z), hp: 100, alive: true };
     pylon.box = world.collision.add(boxFromBase(x, 0, z, 0.7, 3.6, 0.7, { kind: 'pylon', ref: pylon }));
     world.pylons.push(pylon);
   }

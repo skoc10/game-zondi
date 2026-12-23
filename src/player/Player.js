@@ -51,6 +51,9 @@ export class Player {
     this.stamina = 1;
     this.staminaMult = 1; // açlık/susuzlukta yavaş dolar
     this.carryMult = 1; // eşya taşırken yavaşlar
+    this.chill = 0; // buzlu zombi: kalan yavaşlama süresi (sn)
+    this.burn = 0; // ateşli zombi: kalan yanma süresi (sn)
+    this.burnTick = 0;
     // Ekipman etkileri (Game.applyGear ayarlar)
     this.gearDR = 0;
     this.gearSpeed = 0;
@@ -93,8 +96,12 @@ export class Player {
       this.camera.rotation.set(this.pitch * (1 - k) - 0.2 * k, this.yaw, k * 1.2, 'YXZ');
       return;
     }
-    this.yaw -= s.lookX;
-    this.pitch = clamp(this.pitch - s.lookY, -1.5, 1.5);
+    this.chill = Math.max(0, this.chill - dt);
+    this.updateBurn(dt);
+    // Dürbünde görüş daraldıkça bakış yavaşlar
+    const look = s.lookScale || 1;
+    this.yaw -= s.lookX * look;
+    this.pitch = clamp(this.pitch - s.lookY * look, -1.5, 1.5);
 
     const sin = Math.sin(this.yaw);
     const cos = Math.cos(this.yaw);
@@ -109,6 +116,7 @@ export class Player {
     else this.stamina = Math.min(1, this.stamina + dt * (moving ? 0.12 : 0.25) * this.staminaMult * (1 + this.gearStamina));
     let speed = (canSprint ? SPRINT : WALK) * (1 + this.gearSpeed) * this.carryMult;
     if (this.carryingGas) speed *= 0.72;
+    if (this.chill > 0) speed *= 0.6;
 
     const tx = (fx * s.moveY + rx * s.moveX) * speed;
     const tz = (fz * s.moveY + rz * s.moveX) * speed;
@@ -173,6 +181,16 @@ export class Player {
     this.flashlight.intensity = this.flashOn ? 2 + fl.power * night : 0;
     this.headlamp.intensity = this.flashOn && this.hasHeadlamp ? 1 + 45 * night : 0;
     this.hurt = Math.max(0, this.hurt - dt * 1.5);
+  }
+
+  // Yanma yarım saniyede bir küçük hasar verir ama tek başına öldürmez
+  updateBurn(dt) {
+    if (this.burn <= 0) return;
+    this.burn -= dt;
+    this.burnTick -= dt;
+    if (this.burnTick > 0) return;
+    this.burnTick = 0.5;
+    if (this.health > 5) this.takeDamage(2);
   }
 
   takeDamage(amount, fromPos = null) {

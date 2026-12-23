@@ -1,6 +1,8 @@
 import { destroyPylon } from '../world/facility.js';
 import { GEAR, FLASH_LEVELS } from '../player/gear.js';
 import { PARTS } from '../vehicles/parts.js';
+import { MAX_LEVEL } from '../levels/story.js';
+import { QUEST_ITEMS } from '../entities/questItems.js';
 
 // Bölüm içi kayıt: oyuncu, envanter, zombiler, araçlar, yerdeki eşyalar, kırılan nesneler ve görev durumu.
 // Tek kayıt yuvası; bölüm kazanılınca silinir.
@@ -14,7 +16,7 @@ export function loadSave(storage = globalThis.localStorage) {
     const raw = storage && storage.getItem(KEY);
     if (!raw) return null;
     const d = JSON.parse(raw);
-    if (!d || d.v !== SAVE_VERSION || !Number.isInteger(d.level) || d.level < 1 || d.level > 5) return null;
+    if (!d || d.v !== SAVE_VERSION || !Number.isInteger(d.level) || d.level < 1 || d.level > MAX_LEVEL) return null;
     if (!d.player || !Number.isFinite(d.player.x) || !Number.isFinite(d.player.z)) return null;
     return d;
   } catch {
@@ -100,12 +102,13 @@ export function captureSave(g) {
     })),
     pickups: g.pickups.list.map((pk) => ({
       type: pk.type, x: round(pk.pos.x), z: round(pk.pos.z), weapon: pk.weapon, ammo: pk.ammo, spot: pk.spot,
-      gear: pk.gear, level: pk.level, part: pk.part, persist: pk.persist,
+      gear: pk.gear, level: pk.level, part: pk.part, quest: pk.quest, persist: pk.persist,
     })),
     vehicles: g.vehicles.list.map((v) => ({
       x: round(v.state.x), y: round(v.state.y), z: round(v.state.z), yaw: round(v.state.yaw),
       fuel: v.state.fuel, hp: v.hp, alive: v.alive,
     })),
+    broken: g.demolition ? g.demolition.log : [],
     props: g.props ? g.props.serialize() : null,
     mission: g.mission && g.mission.saveState ? g.mission.saveState() : null,
   };
@@ -137,7 +140,7 @@ export function applySave(g, d) {
   for (const i of ws.crates || []) if (w.crates[i]) w.removeCrate(w.crates[i]);
   for (const i of ws.barricades || []) if (w.barricades[i] && w.barricades[i].alive) w.removeBarricade(w.barricades[i]);
   if (w.addCrystalPylon) {
-    // Uzayda kristaller görevle oluşur: sadece ayakta olanlar geri gelir
+    // Uzayda (ve özel sahnelerde) kristaller görevle oluşur: sadece ayakta olanlar geri gelir
     for (const s of ws.pylons || []) if (s.alive) w.addCrystalPylon(s.x, s.z).hp = s.hp;
   } else {
     (ws.pylons || []).forEach((s, i) => {
@@ -147,6 +150,9 @@ export function applySave(g, d) {
       if (!s.alive) destroyPylon(w, py);
     });
   }
+
+  // Baltayla kırılan ağaç, duvar ve eşyalar
+  if (g.demolition) g.demolition.restore(d.broken);
 
   // Yerdeki eşyalar
   g.pickups.clear();
@@ -158,10 +164,12 @@ export function applySave(g, d) {
     if (pk.gear !== undefined) data.gear = pk.gear;
     if (pk.level !== undefined) data.level = pk.level;
     if (pk.part !== undefined) data.part = pk.part;
+    if (pk.quest !== undefined) data.quest = pk.quest;
     if (pk.persist) data.persist = true;
     if (pk.type === 'gear' && !GEAR[pk.gear]) continue;
     if (pk.type === 'flashlight' && !FLASH_LEVELS[pk.level]) continue;
     if (pk.type === 'part' && !PARTS[pk.part]) continue;
+    if (pk.type === 'quest' && !QUEST_ITEMS[pk.quest]) continue;
     g.pickups.spawn(pk.type, pk.x, pk.z, data);
   }
 

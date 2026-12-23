@@ -148,7 +148,7 @@ export class Watch {
     let n = 0;
     const html = [];
     for (const z of g.zombies.list) {
-      if (!z.alive || z.type.human) continue;
+      if (!z.alive || z.type.human || z.type.passive) continue;
       const d = z.pos.distanceTo(c.pos);
       if (d > 90) continue;
       tmp.copy(z.chestPos).project(cam);

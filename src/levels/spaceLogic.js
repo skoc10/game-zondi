@@ -1,6 +1,6 @@
 // 4. bölümün saf kuralları (test edilir)
-export const DEFEND_TIME = 60;
-export const CONSOLE_HP = 300;
+export const DEFEND_TIME = 50;
+export const CONSOLE_HP = 500;
 export const SPACE_GRAVITY = 7;
 export const SPACE_THROW_GRAVITY = 7;
 export const LAUNCH_TIME = 7;

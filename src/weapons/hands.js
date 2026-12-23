@@ -49,6 +49,10 @@ export function handFlashlight(sleeveMat) {
 // Silaha göre el yerleşimi (silah tutucusunun uzayında): [x, y, z, rx, ry, rz]
 export const HAND_POSE = {
   crowbar: { R: [0, -0.05, 0.14, 0.35, 0.25, 0] },
+  knife: { R: [0, -0.02, 0.1, 0.35, 0.25, 0] },
+  axe: { R: [0, -0.05, 0.2, 0.35, 0.25, 0] },
+  sniper: { R: [0, -0.1, 0.02, 0.3, 0.25, 0], L: [-0.01, -0.05, -0.42, 0.2, -0.45, 0.4] },
+  awm: { R: [0, -0.1, 0.02, 0.3, 0.25, 0], L: [-0.01, -0.06, -0.44, 0.2, -0.45, 0.4] },
   pistol: { R: [0, -0.07, -0.13, 0.3, 0.25, 0], L: [-0.03, -0.085, -0.11, 0.45, -0.35, 0.3] },
   laser: { R: [0, -0.08, -0.04, 0.3, 0.25, 0], L: [-0.03, -0.09, -0.02, 0.45, -0.35, 0.3] },
   shotgun: { R: [0, -0.06, -0.07, 0.35, 0.25, 0], L: [-0.01, -0.035, -0.52, 0.2, -0.45, 0.4] },
@@ -61,4 +65,4 @@ export const HAND_POSE = {
 };
 
 // Tek elli: sol elde fener taşınır
-export const ONE_HANDED = new Set(['crowbar', 'grenade', 'head', 'tnt', 'c4']);
+export const ONE_HANDED = new Set(['crowbar', 'knife', 'axe', 'grenade', 'head', 'tnt', 'c4']);

@@ -4,17 +4,20 @@ import { BOMB_TIME, SAFE_DIST, PLANT_TIME, survivesNuke, summonWaves, reactorSta
 import { updateTurrets } from './RescueMission.js';
 import { rand } from '../core/math.js';
 import { shiftPoint } from '../world/layout.js';
+import { superC4Model } from '../world/models.js';
 
 // Güvenli kamp (rastgele haritada kampla birlikte taşınır)
 const CAMP = { x: 2, z: 174 };
 
-// 3. bölüm: salgının başladığı nükleer tesis. Dr. Kaos'u durdur, reaktöre bombayı kur, kaç.
+// 3. bölüm: salgının başladığı nükleer tesis. Dr. Kaos'u durdur, bıraktığı özel C4'ü reaktöre yerleştir, kaç.
 export class ReactorMission {
   constructor(game) {
     this.game = game;
     this.level = 3;
     game.children = [];
     this.boss = null;
+    this.hasC4 = false; // Dr. Kaos'un düşürdüğü özel C4 alındı mı
+    this.c4Mesh = null;
     this.planted = false;
     this.countdown = BOMB_TIME;
     this.plantProgress = 0;
@@ -47,7 +50,7 @@ export class ReactorMission {
     g.hud.banner('3. BÖLÜM: NÜKLEER TESİS', 4);
     g.radio.say('Komutan', 'Salgın doğudaki nükleer tesiste başladı. Orada çılgın bilim insanları deney yapıyor.', 6);
     g.radio.say('Komutan', 'Reaktör kapısı kontrol odasından kilitli. Başlarındaki Dr. Kaos\'u durdur.', 5.5);
-    g.radio.say('Komutan', 'Sonra bombayı reaktör çekirdeğine kur ve 140 metreden uzağa kaç. Araçlar kampta.', 6);
+    g.radio.say('Komutan', 'Üzerinde çok güçlü, özel bir C4 taşıyor. Onu al, reaktör çekirdeğine yerleştir ve 140 metreden uzağa kaç!', 6);
   }
 
   spawnEnemies() {
@@ -56,12 +59,12 @@ export class ReactorMission {
     const K = FACILITY.control;
     this.boss = z.spawn('drKaos', K.x, K.z + 1.5, {});
     this.boss.shielded = true;
-    for (const [x, zz] of [[120, 160], [131, 163], [154, 120], [166, 106], [140, 136], [170, 150], [114, 128], [186, 142], [148, 172], [118, 112]]) z.spawn('scientist', x, zz, {});
-    for (const [x, zz] of [[128, 176], [160, 116], [146, 160], [176, 128], [117, 140], [135, 110]]) z.spawn('chemist', x, zz, {});
+    for (const [x, zz] of [[120, 160], [154, 120], [140, 136], [170, 150], [148, 172], [118, 112]]) z.spawn('scientist', x, zz, {});
+    for (const [x, zz] of [[128, 176], [146, 160], [176, 128]]) z.spawn('chemist', x, zz, {});
     // Tesis içinde dolaşan zombiler
     const F = FACILITY;
     let n = 0;
-    for (let k = 0; k < 80 && n < 16; k++) {
+    for (let k = 0; k < 80 && n < 10; k++) {
       const x = rand(F.minX + 4, F.maxX - 4);
       const zz = rand(F.minZ + 4, F.maxZ - 4);
       if (g.collision.blockedAt(x, zz, 0.7, 2)) continue;
@@ -75,7 +78,7 @@ export class ReactorMission {
   }
 
   get stage() {
-    return reactorStage({ bossAlive: this.boss && this.boss.alive, planted: this.planted, nuked: this.nuked });
+    return reactorStage({ bossAlive: this.boss && this.boss.alive, hasC4: this.hasC4, planted: this.planted, nuked: this.nuked });
   }
 
   distToCore() {
@@ -88,7 +91,8 @@ export class ReactorMission {
       case 'boss': return this.pylonsUp > 0
         ? `Kontrol odasındaki Dr. Kaos'u durdur — önce mor kalkan direklerini yık (${this.pylonsUp})`
         : "Dr. Kaos'u durdur — kalkanı düştü!";
-      case 'plant': return 'Reaktöre gir ve bombayı çekirdeğe kur (E basılı tut)';
+      case 'c4': return "Dr. Kaos'un düşürdüğü özel C4'ü al";
+      case 'plant': return "Reaktöre gir ve özel C4'ü çekirdeğe yerleştir (E basılı tut)";
       case 'escape': return `KAÇ! Reaktörden ${SAFE_DIST} m uzaklaş — ${Math.ceil(this.countdown)} sn`;
       default: return 'Salgın durduruldu';
     }
@@ -117,6 +121,10 @@ export class ReactorMission {
         return near
           ? [{ key: 'boss', x: F.control.x, z: F.control.z, label: 'DR. KAOS', cls: 'gas' }]
           : [{ key: 'facility', x: F.minX, z: F.gateZ, label: 'TESİS', cls: 'gas' }];
+      }
+      case 'c4': {
+        const pk = this.c4Pickup;
+        return pk ? [{ key: 'c4', x: pk.pos.x, z: pk.pos.z, label: 'ÖZEL C4', cls: 'gas' }] : [];
       }
       case 'plant': return [{ key: 'reactor', x: F.reactor.x - F.reactor.w / 2, z: F.reactor.z, label: 'REAKTÖR', cls: 'gas' }];
       case 'escape': {
@@ -155,7 +163,7 @@ export class ReactorMission {
       } else {
         this.plantProgress = Math.max(0, this.plantProgress - 0.02);
       }
-      g.prompt = { text: 'Bombayı çekirdeğe kur', hold: true, progress: this.plantProgress };
+      g.prompt = { text: "Özel C4'ü çekirdeğe yerleştir", hold: true, progress: this.plantProgress };
       return true;
     }
     return false;
@@ -167,7 +175,7 @@ export class ReactorMission {
   }
 
   saveState() {
-    return { said: [...this.said] };
+    return { said: [...this.said], hasC4: this.hasC4 };
   }
 
   restoreState(d) {
@@ -180,17 +188,54 @@ export class ReactorMission {
       // Dr. Kaos ölmüştü: reaktör kapısı açık
       this.bossDeadHandled = true;
       openReactorDoor(g.world);
+      // Eski kayıtlarda hasC4 yok: C4 oyuncuda sayılır
+      this.hasC4 = d.hasC4 !== false;
+      if (!this.hasC4 && !this.c4Pickup) this.dropC4(FACILITY.control.x, FACILITY.control.z);
     }
+  }
+
+  get c4Pickup() {
+    return this.game.pickups.list.find((pk) => pk.type === 'quest' && pk.quest === 'superC4') || null;
+  }
+
+  dropC4(x, z) {
+    this.game.pickups.spawn('quest', x, z, { quest: 'superC4' });
+  }
+
+  onQuestItem(id) {
+    if (id !== 'superC4') return;
+    this.hasC4 = true;
+    this.game.radio.say('Komutan', "İşte bu! O C4 bütün tesisi havaya uçurur. Reaktöre gir ve çekirdeğe yerleştir.", 5);
+  }
+
+  // Çekirdeğin oyuncuya bakan yüzüne yapışan C4
+  attachC4() {
+    const g = this.game;
+    const C = FACILITY.core;
+    const p = g.player.pos;
+    const a = Math.atan2(p.x - C.x, p.z - C.z);
+    const m = superC4Model();
+    m.scale.setScalar(2.2);
+    const r = 1.95;
+    m.position.set(C.x + Math.sin(a) * r, 1.7, C.z + Math.cos(a) * r);
+    m.rotation.set(Math.PI / 2, a, 0, 'YXZ');
+    g.scene.add(m);
+    this.c4Mesh = m;
+    this.c4Light = new THREE.PointLight('#ff1744', 0, 9, 1.4);
+    this.c4Light.position.set(C.x + Math.sin(a) * 2.8, 2.2, C.z + Math.cos(a) * 2.8);
+    g.scene.add(this.c4Light);
   }
 
   plant() {
     const g = this.game;
     this.planted = true;
     this.countdown = BOMB_TIME;
-    g.hud.banner(`BOMBA KURULDU! ${BOMB_TIME} SN — KAÇ!`, 4);
-    g.radio.say('Komutan', `Bomba kuruldu! ${SAFE_DIST} metreden uzağa kaç, hemen! Araca bin!`, 5);
-    g.zombies.chaseCap = 24;
-    g.zombies.alert(g.player.pos, 120);
+    this.attachC4();
+    g.audio.play('beep', null, 1.6);
+    g.hud.banner(`ÖZEL C4 YERLEŞTİRİLDİ! ${BOMB_TIME} SN — KAÇ!`, 4);
+    g.radio.say('Komutan', `C4 kuruldu! ${SAFE_DIST} metreden uzağa kaç, hemen! Araca bin!`, 5);
+    g.zombies.chaseCap = 14;
+    g.zombies.alert(g.player.pos, 90);
     g.input.rumble(0.6, 0.6, 400);
   }
 
@@ -219,8 +264,10 @@ export class ReactorMission {
       } else if (!this.bossDeadHandled) {
         this.bossDeadHandled = true;
         openReactorDoor(g.world);
-        g.hud.banner("DR. KAOS ÖLDÜ — REAKTÖR AÇIK!", 3.5);
-        g.radio.say('Komutan', 'Kontrol odası düştü, reaktör kapısı açıldı! Bombayı çekirdeğe kur.', 5);
+        this.dropC4(b.pos.x, b.pos.z);
+        g.pickups.spawn('medkit', b.pos.x + 1.4, b.pos.z + 0.6);
+        g.hud.banner("DR. KAOS YENİLDİ — REAKTÖR AÇIK!", 3.5);
+        g.radio.say('Komutan', 'Kontrol odası düştü, reaktör kapısı açıldı! Yerdeki özel C4\'ü al.', 5);
       }
     }
     if (g.player.pos.x > F.minX - 30 && g.player.pos.z > F.minZ - 30) this.sayOnce('arrive', 'Komutan', 'Tesise yaklaşıyorsun. Bilim insanları lazer kullanıyor, kimyagerler zehir şişesi atıyor!', 5);
@@ -251,11 +298,17 @@ export class ReactorMission {
       }
       this.blink += dt;
       const on = Math.sin(this.blink * 8) > 0;
+      if (this.c4Mesh) {
+        // Son saniyelerde daha hızlı yanıp söner
+        const fast = Math.sin(this.blink * (this.countdown < 15 ? 22 : 8)) > 0;
+        this.c4Mesh.getObjectByName('led').visible = fast;
+        this.c4Light.intensity = fast ? 14 : 0;
+      }
       for (const l of g.world.alarmLamps || []) l.material.emissiveIntensity = on ? 3 : 0.2;
       // Tesisten zombi akını
       this.extraSpawn -= dt;
       if (this.extraSpawn <= 0) {
-        this.extraSpawn = 2.2;
+        this.extraSpawn = 4;
         const z = g.spawner.spawnOne(g.player, 0.5);
         if (z) z.alerted = true;
       }
@@ -275,11 +328,11 @@ export class ReactorMission {
     const b = this.boss;
     g.hud.toast('Dr. Kaos zombi çağırıyor!');
     g.radio.say('Dr. Kaos', 'Gelin çocuklarım!', 2.5);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
       const x = b.pos.x + Math.sin(a) * 10;
       const z = b.pos.z + Math.cos(a) * 10;
-      if (!g.collision.blockedAt(x, z, 0.6, 2)) g.zombies.spawn(i === 0 ? 'big' : 'normal', x, z, { alerted: true });
+      if (!g.collision.blockedAt(x, z, 0.6, 2)) g.zombies.spawn('normal', x, z, { alerted: true });
     }
   }
 
@@ -328,7 +381,7 @@ export class ReactorMission {
   }
 
   endText(win) {
-    if (win) return { title: 'SALGIN DURDURULDU!', sub: 'Reaktör bombası tesisi ve zombileri yok etti. Ama radar güneybatıdaki roket üssünde tuhaf bir sinyal yakaladı...' };
+    if (win) return { title: 'SALGIN DURDURULDU!', sub: 'Özel C4 tesisi yok etti. Ama Dr. Kaos gizli laboratuvarlarda kendi klonlarını yapmış... Kampta seni bekleyen bir birlik var.' };
     if (this.nuked && !this.survived) return { title: 'PATLAMADA KALDIN', sub: `Reaktörden en az ${SAFE_DIST} m uzaklaşmalıydın. Bir dahakine araca atla!` };
     return { title: 'ÖLDÜN', sub: 'Dr. Kaos güldü...' };
   }

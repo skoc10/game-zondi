@@ -3,6 +3,7 @@ import { boxFromBase } from '../core/Collision.js';
 import { mulberry32 } from '../core/math.js';
 import { box, mat, glowMat, part, BOX_GEO } from './materials.js';
 import { buildFacility } from './facility.js';
+import { buildSecretLabs } from './secretLabs.js';
 import { buildLaunchSite } from './launchSite.js';
 import { buildSurvival, buildLakeDock } from './survival.js';
 import { bigHouse } from './houses.js';
@@ -67,8 +68,19 @@ export class World {
     const m = box(w, h, d, material);
     m.position.set(x, y + h / 2, z);
     parent.add(m);
-    if (collide) this.collision.add(boxFromBase(x, y, z, w, h, d, { kind: 'static', mesh: m }));
+    if (collide) this.collision.add(boxFromBase(x, y, z, w, h, d, { kind: 'static', mesh: m, hard: this.hardFor(w, h, d) }));
     return m;
+  }
+
+  // Baltayla kırılmayan yapılar: görevin bağlı olduğu tesis, roket üssü vb. kurulurken açılır
+  hardFor() {
+    return !!this.hard;
+  }
+
+  sturdy(fn) {
+    this.hard = true;
+    fn();
+    this.hard = false;
   }
 
   build() {
@@ -88,18 +100,22 @@ export class World {
     buildVillage(this);
     buildBarricade(this);
     if (this.level === 2) buildHideoutBarricades(this);
-    // Güvenli kamp 2–4. bölümlerde kurulu (hayatta kalma modunda yok)
-    if (this.level >= 2 && this.level <= 4) buildSafeCamp(this);
+    // Güvenli kamp hayatta kalma modunda ve 1. bölümde yok
+    if ([2, 3, 4, 6].includes(this.level)) buildSafeCamp(this);
     buildMilitaryBase(this);
     buildRunway(this);
-    buildFacility(this);
-    buildLaunchSite(this);
+    // Tesis 3. bölümün sonunda patladı; birlik bölümünde gizli laboratuvarlar var
+    this.sturdy(() => {
+      if (this.level === 6) buildSecretLabs(this);
+      else buildFacility(this);
+      buildLaunchSite(this);
+    });
     this.buildBarrels();
     this.buildCrates();
     // Hayatta kalma modu: göl, kuyu, pompa, su tankı, kamp ateşleri
-    if (this.level === 5) buildSurvival(this);
+    if (this.level === 5) this.sturdy(() => buildSurvival(this));
     // 1. bölüm: gölde kaçış teknesi
-    if (this.level === 1) buildLakeDock(this);
+    if (this.level === 1) this.sturdy(() => buildLakeDock(this));
     // Kol saatinden izlenen güvenlik kameraları
     buildCameras(this);
     // Rastgele harita: bölgeleri yeni yerlerine taşı, yolları yeniden çiz
@@ -369,13 +385,17 @@ export class World {
     const fence = (x1, z1, x2, z2) => {
       const len = Math.hypot(x2 - x1, z2 - z1);
       const alongX = Math.abs(x2 - x1) > Math.abs(z2 - z1);
-      this.block((x1 + x2) / 2, 0.45, (z1 + z2) / 2, alongX ? len : 0.12, 0.12, alongX ? 0.12 : len, post, false);
-      this.block((x1 + x2) / 2, 0.9, (z1 + z2) / 2, alongX ? len : 0.12, 0.12, alongX ? 0.12 : len, post, false);
-      this.collision.add(boxFromBase((x1 + x2) / 2, 0, (z1 + z2) / 2, alongX ? len : 0.3, 1.0, alongX ? 0.3 : len, { kind: 'fence' }));
+      // Her aralık ayrı parça: baltayla vurulan parça kırılır
       const n = Math.floor(len / 2.5);
-      for (let i = 0; i <= n; i++) {
-        const t = i / n;
-        this.block(x1 + (x2 - x1) * t, 0, z1 + (z2 - z1) * t, 0.18, 1.2, 0.18, post, false);
+      const L = len / n;
+      for (let i = 0; i < n; i++) {
+        const t = (i + 0.5) / n;
+        const g = new THREE.Group();
+        g.position.set(x1 + (x2 - x1) * t, 0, z1 + (z2 - z1) * t);
+        for (const y of [0.45, 0.9]) this.block(0, y, 0, alongX ? L : 0.12, 0.12, alongX ? 0.12 : L, post, false, g);
+        for (const e of i === 0 ? [-L / 2, L / 2] : [L / 2]) this.block(alongX ? e : 0, 0, alongX ? 0 : e, 0.18, 1.2, 0.18, post, false, g);
+        this.root.add(g);
+        this.collision.add(boxFromBase(g.position.x, 0, g.position.z, alongX ? L : 0.3, 1.0, alongX ? 0.3 : L, { kind: 'fence', mesh: g }));
       }
     };
     fence(-75, 26, -35, 26);
@@ -400,7 +420,7 @@ export class World {
       const s = Math.abs(Math.sin(rot));
       const w = 2.0 * c + 4.4 * s;
       const d = 2.0 * s + 4.4 * c;
-      this.collision.add(boxFromBase(x, 0, z, w, 1.8, d, { kind: 'static' }));
+      this.collision.add(boxFromBase(x, 0, z, w, 1.8, d, { kind: 'static', mesh: car, whole: true }));
     }
   }
 
@@ -493,7 +513,7 @@ export class World {
       const s = 0.8 + this.rng() * 0.7;
       trunks.push([x, z, s]);
       leaves.push([x, z, s]);
-      if (collide) this.collision.add(boxFromBase(x, 0, z, 0.6 * s, 4, 0.6 * s, { kind: 'tree' }));
+      if (collide) this.collision.add(boxFromBase(x, 0, z, 0.6 * s, 4, 0.6 * s, { kind: 'tree', tree: { i: trunks.length - 1, x, z, s } }));
     };
     for (let i = 0; i < 650; i++) tryPlace((this.rng() - 0.5) * 440, (this.rng() - 0.5) * 440, true);
     // Kenar ormanı (duvar görevi görür)
@@ -530,6 +550,18 @@ export class World {
       im.receiveShadow = true;
       this.root.add(im);
     }
+    this.trunkMesh = trunkMesh;
+    this.leafMesh = leafMesh;
+  }
+
+  // Kesilen ağaç: örneklenmiş modelden çıkarılır
+  hideTree(i) {
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    this.trunkMesh.setMatrixAt(i, zero);
+    this.leafMesh.setMatrixAt(i * 2, zero);
+    this.leafMesh.setMatrixAt(i * 2 + 1, zero);
+    this.trunkMesh.instanceMatrix.needsUpdate = true;
+    this.leafMesh.instanceMatrix.needsUpdate = true;
   }
 
   buildRocks() {
@@ -542,7 +574,7 @@ export class World {
       r.position.set(x, s * 0.35, z);
       r.rotation.y = this.rng() * 3;
       this.root.add(r);
-      if (s > 0.9) this.collision.add(boxFromBase(x, 0, z, s, s * 0.7, s, { kind: 'static' }));
+      if (s > 0.9) this.collision.add(boxFromBase(x, 0, z, s, s * 0.7, s, { kind: 'static', mesh: r }));
     }
   }
 

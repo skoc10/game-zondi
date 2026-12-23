@@ -214,11 +214,54 @@ function check(name, ok, info = '') {
   check('E basılı tutunca parça takılır, araca binilmez', r.repaired);
   check('2. bölüm: 3 çocuk takip eder', r.kidsFollow === 3, r.kidsFollow);
   check('3. bölüm: boss ölünce kapı açılır', r.reactorOpen);
-  check('4. bölüm başlar', r.launchStage === 'reach', r.launchStage);
+  check('6. bölüm başlar', r.launchStage === 'reach', r.launchStage);
   check('uzay istasyonu düşük yerçekimi', r.station === 'StationMission:7', r.station);
   check('hayatta kal: geyikler', /SurvivalMission:\d+/.test(r.survival) && !r.survival.endsWith(':0'), r.survival);
   check('rastgele harita: oyuncu, benzin ve araçlar engelde değil', r.randomMap === 'ok', r.randomMap);
   check('kaydet ve kayıttan dön', r.saved && r.loaded);
+  const n = await page.evaluate(() => {
+    const g = window.__game;
+    const S = (o = {}) => Object.assign(g.input.emptyState(), o);
+    const run = (sec, o = {}) => {
+      for (let t = 0; t < sec; t += 1 / 30) g.tick(1 / 30, S(o));
+    };
+    const open = (action) => {
+      localStorage.setItem('zondi-acik', JSON.stringify({ step: 8 }));
+      g.menuAction(action);
+      g.state = 'test';
+      run(0.3);
+    };
+    const out = {};
+    for (const l of [6, 7, 8, 9]) {
+      open(`level-${l}`);
+      out[l] = `${g.mission.constructor.name}:${g.mission.squad.members.length}`;
+    }
+    // Balta ev duvarında geçit açar, oyuncu içinden geçer
+    open('level-3');
+    for (const z of g.zombies.list) g.scene.remove(z.mesh);
+    g.zombies.list = [];
+    g.spawner.disabled = true;
+    g.inventory.addWeapon('axe');
+    g.inventory.select(12);
+    g.player.pos.set(-68.4, 0, -70);
+    g.player.yaw = -Math.PI / 2;
+    g.player.pitch = 0;
+    for (let i = 0; i < 2; i++) run(0.85, { fire: true });
+    run(1, { moveY: 1 });
+    out.axe = g.player.pos.x > -65.5;
+    // Dürbün
+    g.inventory.addWeapon('awm', 10);
+    g.inventory.select(10);
+    run(1, { aim: true });
+    out.fov = Math.round(g.camera.fov);
+    return out;
+  });
+  check('4. bölüm: birlik', n[6] === 'SquadMission:3', n[6]);
+  check('5. bölüm: yeraltı laboratuvarı', n[7] === 'UndergroundMission:3', n[7]);
+  check('8. bölüm: Ay yüzeyi', n[8] === 'MoonMission:2', n[8]);
+  check('9. bölüm: Ay mağarası', n[9] === 'CaveMission:2', n[9]);
+  check('balta duvarda geçit açar', n.axe);
+  check('AWM dürbünü açılır', n.fov === 12, n.fov);
   check('sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   let fail = 0;

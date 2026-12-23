@@ -157,6 +157,51 @@ export function c4Model() {
   return g;
 }
 
+// Reaktörü patlatan özel C4: Dr. Kaos'un yaptığı dört paketli, ekranlı bomba
+export function superC4Model() {
+  const g = new THREE.Group();
+  part(g, 0.62, 0.1, 0.44, 0, -0.04, 0, '#263238');
+  for (const x of [-0.21, -0.07, 0.07, 0.21]) part(g, 0.12, 0.14, 0.36, x, 0.08, 0, '#c6bd8f');
+  part(g, 0.64, 0.05, 0.07, 0, 0.13, -0.12, '#ffb300');
+  part(g, 0.64, 0.05, 0.07, 0, 0.13, 0.12, '#ffb300');
+  part(g, 0.3, 0.1, 0.2, 0, 0.19, 0, '#111');
+  part(g, 0.24, 0.02, 0.1, 0, 0.25, 0.02, glowMat('#ff1744', 2.2));
+  part(g, 0.02, 0.3, 0.02, 0.27, 0.27, -0.16, '#cfd8dc');
+  const led = part(g, 0.06, 0.06, 0.06, 0.27, 0.44, -0.16, glowMat('#ea80fc', 3));
+  led.name = 'led';
+  for (const [z, c] of [[-0.17, '#e53935'], [0, '#1e88e5'], [0.17, '#fdd835']]) part(g, 0.6, 0.02, 0.02, 0, 0.16, z, c);
+  return g;
+}
+
+// DNA tüpü: cam tüpün içinde renkli sarmal
+export function dnaModel(color = '#76ff03') {
+  const g = new THREE.Group();
+  part(g, 0.26, 0.07, 0.26, 0, -0.28, 0, '#455a64');
+  part(g, 0.26, 0.07, 0.26, 0, 0.32, 0, '#455a64');
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.75;
+    const y = -0.2 + i * 0.075;
+    const x = Math.cos(a) * 0.07;
+    const z = Math.sin(a) * 0.07;
+    part(g, 0.045, 0.045, 0.045, x, y, z, glowMat(color, 1.8));
+    part(g, 0.045, 0.045, 0.045, -x, y, -z, glowMat('#ffffff', 1));
+    const bar = part(g, 0.14, 0.012, 0.012, 0, y, 0, '#eceff1');
+    bar.rotation.y = -a;
+  }
+  part(g, 0.22, 0.54, 0.22, 0, 0.02, 0, mat('#e1f5fe', { transparent: true, opacity: 0.22, depthWrite: false }));
+  return g;
+}
+
+export function moonCrystalModel() {
+  const g = new THREE.Group();
+  for (const [x, z, h, r] of [[0, 0, 0.6, 0], [0.14, 0.05, 0.36, 0.35], [-0.13, 0.06, 0.4, -0.3], [0.02, -0.13, 0.3, 0.2]]) {
+    const c = part(g, 0.13, h, 0.13, x, h / 2 - 0.25, z, glowMat('#40c4ff', 1.6));
+    c.rotation.z = -r;
+    c.rotation.y = 0.8;
+  }
+  return g;
+}
+
 export function zombieHeadModel() {
   const g = new THREE.Group();
   part(g, 0.42, 0.5, 0.42, 0, 0, 0, glowMat('#8dff4a', 0.6));
@@ -325,7 +370,93 @@ export function flaskModel() {
   return g;
 }
 
+export function knifeModel() {
+  return wrap(voxelMesh((v) => {
+    const steel = '#cfd8dc';
+    v.add(0.012, 0.05, 0.24, 0, 0.005, -0.18, steel);
+    v.add(0.012, 0.036, 0.05, 0, 0.012, -0.32, steel);
+    v.add(0.012, 0.02, 0.03, 0, 0.02, -0.355, steel);
+    v.add(0.014, 0.012, 0.22, 0, -0.018, -0.18, '#f5f7f8');
+    // Testere dişleri
+    for (let i = 0; i < 4; i++) v.add(0.013, 0.012, 0.012, 0, 0.036, -0.1 - i * 0.028, '#90a4ae');
+    v.add(0.05, 0.075, 0.02, 0, 0, -0.05, '#1a1a1a');
+    v.add(0.034, 0.046, 0.15, 0, 0, 0.035, '#5d4037');
+    for (const z of [0, 0.035, 0.07]) v.add(0.037, 0.049, 0.012, 0, 0, z, '#1a1a1a');
+    v.add(0.042, 0.054, 0.025, 0, 0, 0.12, '#1a1a1a');
+  }));
+}
+
+export function axeModel() {
+  return wrap(voxelMesh((v) => {
+    v.add(0.042, 0.055, 0.78, 0, 0, -0.02, '#8d5524');
+    v.add(0.05, 0.062, 0.2, 0, 0, 0.26, '#1a1a1a');
+    for (const z of [0.2, 0.26, 0.32]) v.add(0.053, 0.065, 0.012, 0, 0, z, '#161616');
+    // Balta başı: gövde, geniş ağız, parlak keskin kenar
+    v.add(0.07, 0.12, 0.13, 0, 0.01, -0.38, '#c62828');
+    v.add(0.05, 0.1, 0.17, 0, 0.11, -0.38, '#c62828');
+    v.add(0.034, 0.06, 0.24, 0, 0.185, -0.38, '#b0bec5');
+    v.add(0.014, 0.03, 0.27, 0, 0.225, -0.38, '#f5f7f8');
+    v.add(0.06, 0.05, 0.08, 0, -0.07, -0.38, '#90a4ae');
+  }));
+}
+
+// Dürbün: iki silahta da ortak
+function scopeParts(v, y, z) {
+  v.add(0.04, 0.04, 0.26, 0, y, z, '#151515');
+  v.add(0.058, 0.058, 0.08, 0, y, z - 0.15, '#181818');
+  v.add(0.052, 0.052, 0.06, 0, y, z + 0.14, '#181818');
+  v.add(0.044, 0.044, 0.006, 0, y, z - 0.192, '#4fc3f7');
+  v.add(0.025, 0.03, 0.03, 0, y + 0.03, z, '#1c1c1c');
+  for (const dz of [-0.07, 0.07]) v.add(0.03, 0.05, 0.025, 0, y - 0.035, z + dz, '#1c1c1c');
+}
+
+export function sniperModel() {
+  return wrap(voxelMesh((v) => {
+    const body = '#5d6d3a';
+    v.add(0.07, 0.09, 0.42, 0, 0.01, 0, body);
+    v.add(0.06, 0.06, 0.32, 0, 0.015, -0.36, body);
+    for (const z of [-0.46, -0.38, -0.3]) v.add(0.063, 0.02, 0.04, 0, 0.02, z, '#161616');
+    v.add(0.032, 0.032, 0.5, 0, 0.025, -0.72, '#1c1c1c');
+    v.add(0.05, 0.05, 0.08, 0, 0.025, -0.98, '#151515');
+    v.add(0.045, 0.15, 0.09, 0, -0.1, -0.09, '#1a1a1a', 0.1);
+    v.add(0.055, 0.14, 0.07, 0, -0.09, 0.14, '#1a1a1a', -0.25);
+    v.add(0.06, 0.1, 0.3, 0, -0.01, 0.36, body);
+    v.add(0.05, 0.03, 0.18, 0, 0.055, 0.36, body);
+    v.add(0.064, 0.14, 0.03, 0, -0.02, 0.52, '#141414');
+    v.add(0.05, 0.02, 0.02, 0.05, 0.03, 0.08, '#9e9e9e');
+    scopeParts(v, 0.115, 0.0);
+  }));
+}
+
+export function awmModel() {
+  return wrap(voxelMesh((v) => {
+    const body = '#4a6b3f';
+    v.add(0.085, 0.11, 0.46, 0, 0, 0.02, body);
+    v.add(0.075, 0.075, 0.36, 0, 0, -0.38, body);
+    v.add(0.05, 0.05, 0.3, 0, 0.05, -0.2, '#1c1c1c');
+    v.add(0.038, 0.038, 0.66, 0, 0.045, -0.82, '#1c1c1c');
+    v.add(0.065, 0.06, 0.12, 0, 0.045, -1.18, '#141414');
+    for (const z of [-1.15, -1.2]) v.add(0.068, 0.02, 0.018, 0, 0.045, z, '#0c0c0c');
+    v.add(0.05, 0.1, 0.12, 0, -0.095, -0.1, '#161616');
+    // Başparmak delikli dipçik
+    v.add(0.06, 0.14, 0.07, 0, -0.09, 0.17, body, -0.3);
+    v.add(0.07, 0.05, 0.34, 0, 0.03, 0.4, body);
+    v.add(0.07, 0.05, 0.3, 0, -0.09, 0.42, body);
+    v.add(0.075, 0.19, 0.06, 0, -0.03, 0.57, body);
+    v.add(0.078, 0.2, 0.025, 0, -0.03, 0.61, '#111');
+    // Sürgü ve iki ayak (katlı)
+    v.add(0.07, 0.018, 0.018, 0.06, 0.035, 0.14, '#bdbdbd');
+    v.add(0.03, 0.03, 0.03, 0.1, 0.03, 0.14, '#161616');
+    for (const x of [-0.035, 0.035]) v.add(0.014, 0.014, 0.26, x, -0.055, -0.62, '#161616');
+    scopeParts(v, 0.135, 0.0);
+  }));
+}
+
 export const WEAPON_MODELS = {
+  knife: knifeModel,
+  axe: axeModel,
+  sniper: sniperModel,
+  awm: awmModel,
   laser: laserModel,
   crowbar: crowbarModel,
   pistol: pistolModel,

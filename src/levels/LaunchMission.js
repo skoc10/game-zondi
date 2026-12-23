@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { LAUNCH } from '../world/launchSite.js';
 import { DEFEND_TIME, CONSOLE_HP, LAUNCH_TIME, launchStage, defenseWave } from './spaceLogic.js';
 import { updateTurrets } from './RescueMission.js';
+import { Ambush } from './Ambush.js';
 import { rand, pickWeighted, smoothstep } from '../core/math.js';
 
 const BLACK = new THREE.Color('#000005');
 
-// 4. bölüm (a): roket üssü. Konsolda sayımı başlat, 60 sn konsolu savun, rokete bin.
+// Roket üssü. Konsolda sayımı başlat, süre dolana kadar konsolu savun, rokete bin.
 export class LaunchMission {
   constructor(game) {
     this.game = game;
@@ -18,6 +19,7 @@ export class LaunchMission {
     this.cine = 0;
     this.said = new Set();
     this.hitToast = 0;
+    this.ambush = new Ambush(game);
     const C = LAUNCH.console;
     // Zombilerin saldırabildiği konsol (çocuklar gibi hedef listesine girer)
     this.console = {
@@ -47,7 +49,7 @@ export class LaunchMission {
     g.player.pos.set(L.start.x, 0, L.start.z);
     g.player.yaw = Math.atan2(-(L.console.x - L.start.x), -(L.console.z - L.start.z));
     // Patlamadan sonra zombiler hızla çoğalıyor
-    g.spawner.boost = 1.3;
+    g.spawner.boost = 1.1;
     g.spawner.elapsed = 150;
     let n = 0;
     for (let k = 0; k < 120 && n < 10; k++) {
@@ -57,10 +59,10 @@ export class LaunchMission {
       g.zombies.spawn(n % 6 === 0 ? 'big' : n % 4 === 0 ? 'exploder' : n % 5 === 0 ? 'soldier' : 'normal', x, z, {});
       n++;
     }
-    g.hud.banner('4. BÖLÜM: ROKET ÜSSÜ', 4);
-    g.radio.say('Komutan', 'Radar sinyalinin kaynağı bulundu: yörüngedeki uzay istasyonu. Uzaylılar ele geçirmiş!', 6);
+    g.hud.banner('6. BÖLÜM: ROKET ÜSSÜ', 4);
+    g.radio.say('Komutan', 'DNA\'lardaki uzaylı izinin kaynağı bulundu: yörüngedeki uzay istasyonu!', 6);
     g.radio.say('Komutan', 'Salgını onlar başlatmış. Güneybatıdaki roket üssüne git, konsoldan fırlatma sayımını başlat.', 6);
-    g.radio.say('Komutan', 'Zombiler hızla çoğalıyor. Acele et!', 4);
+    g.radio.say('Komutan', 'Dikkat et: Dr. Kaos\'un klonları yolda pusu kuruyor!', 4);
   }
 
   objective() {
@@ -129,7 +131,7 @@ export class LaunchMission {
 
   restoreState(d) {
     const g = this.game;
-    g.spawner.boost = 1.3;
+    g.spawner.boost = 1.1;
     this.started = !!d.started;
     this.defendLeft = Number.isFinite(d.defendLeft) ? d.defendLeft : DEFEND_TIME;
     this.console.hp = Number.isFinite(d.consoleHp) ? d.consoleHp : CONSOLE_HP;
@@ -178,6 +180,7 @@ export class LaunchMission {
   update(dt) {
     const g = this.game;
     updateTurrets(g, dt);
+    if (this.stage === 'reach' && this.dist(LAUNCH.console) > 80) this.ambush.update(dt);
     if (this.dist(LAUNCH.console) < 70) this.sayOnce('arrive', 'Komutan', 'Roket üssündesin. Konsol rampanın doğusunda, kum torbalarının yanında.', 5);
     if (!this.console.alive) {
       this.loseTimer = (this.loseTimer || 0) + dt;
@@ -215,7 +218,7 @@ export class LaunchMission {
         const x = C.x + Math.sin(a) * r;
         const z = C.z + Math.cos(a) * r;
         if (Math.abs(x) > 220 || Math.abs(z) > 220 || g.collision.blockedAt(x, z, 0.7, 2)) continue;
-        const type = pickWeighted([['normal', 6], ['small', 2], ['big', 2], ['exploder', 2]]);
+        const type = pickWeighted([['normal', 6], ['small', 2], ['big', 1], ['exploder', 2], ['spring', 1.5], ['ice', 1], ['iron', 1]]);
         const zb = g.zombies.spawn(type, x, z, { alerted: true, spawned: true });
         zb.roared = true;
         break;

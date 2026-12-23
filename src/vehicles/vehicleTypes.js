@@ -18,6 +18,13 @@ export const VEHICLE_TYPES = {
     hp: 400, fuel: 180, ram: 1.2, armor: 0.9, grip: 5, gears: 4,
     length: 5.0, width: 2.1, height: 2.0, seat: [-0.45, 0.8, -0.3], cam: [9, 3.4],
   },
+  // Ay arabası: tüp gövdeli, dört büyük tekerlekli; yakıtı güneşten, çok uzun gider
+  rover: {
+    name: 'Ay arabası', seats: 3, enter: 'Ay arabasına bin', kind: 'ground',
+    maxSpeed: 19, reverse: 8, accel: 9, brake: 18, turn: 2.0,
+    hp: 450, fuel: 900, ram: 1.0, armor: 0.7, grip: 5, gears: 2,
+    length: 4.2, width: 2.2, height: 1.7, seat: [-0.5, 0.95, 0], cam: [9, 3.8],
+  },
   sedan: {
     name: 'Mavi araba', seats: 3, enter: 'Arabaya bin', kind: 'ground',
     maxSpeed: 24, reverse: 8, accel: 11, brake: 22, turn: 2.0,

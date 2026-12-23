@@ -136,6 +136,22 @@ export class Sound {
         this.noiseBurst(d, { dur: 0.1, freq: 3500, freqEnd: 600, vol: 0.7 });
         this.tone(d, { type: 'square', freq: 220, freqEnd: 90, dur: 0.05, vol: 0.2 });
         break;
+      case 'sniper':
+        this.noiseBurst(d, { dur: 0.55, freq: 4200, freqEnd: 200, vol: 1.2 });
+        this.tone(d, { type: 'sawtooth', freq: 160, freqEnd: 40, dur: 0.18, vol: 0.5 });
+        break;
+      case 'awm':
+        this.noiseBurst(d, { dur: 0.95, freq: 3600, freqEnd: 110, vol: 1.5 });
+        this.tone(d, { type: 'sine', freq: 110, freqEnd: 30, dur: 0.4, vol: 0.9 });
+        // Sürgü sesi
+        this.tone(d, { type: 'square', freq: 900, dur: 0.04, vol: 0.12, delay: 0.55 });
+        this.tone(d, { type: 'square', freq: 620, dur: 0.05, vol: 0.12, delay: 0.8 });
+        break;
+      case 'smash':
+        this.noiseBurst(d, { dur: 0.5, type: 'bandpass', freq: 700, freqEnd: 200, q: 0.8, vol: 1.3 });
+        this.tone(d, { type: 'square', freq: 110, freqEnd: 50, dur: 0.18, vol: 0.35 });
+        this.noiseBurst(d, { dur: 0.25, type: 'highpass', freq: 1800, vol: 0.3, attack: 0.02 });
+        break;
       case 'rocket':
         this.noiseBurst(d, { dur: 0.7, type: 'bandpass', freq: 800, freqEnd: 300, q: 0.7, vol: 0.9, attack: 0.02 });
         break;

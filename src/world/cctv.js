@@ -13,7 +13,10 @@ const CAMERAS = [
   { name: 'Askeri üs', pos: [102, -102], look: [150, -150] },
   { name: 'Pist', pos: [60, -66], look: [139, -80] },
   { name: 'Güvenli kamp', pos: [24, 194], look: [0, 170] },
-  { name: 'Nükleer tesis', pos: [98, 94], look: [152, 140] },
+  { name: 'Nükleer tesis', pos: [98, 94], look: [152, 140], levels: [1, 2, 3, 4, 5] },
+  { name: 'Demir laboratuvarı', pos: [100, 98], look: [112, 108], levels: [6] },
+  { name: 'Buz laboratuvarı', pos: [162, 102], look: [174, 112], levels: [6] },
+  { name: 'Klon laboratuvarı', pos: [132, 162], look: [144, 172], levels: [6] },
   { name: 'Roket üssü', pos: [-128, -128], look: [-165, -165] },
   { name: 'Göl', pos: [-70, 85], look: [-95, 105], levels: [1, 5] },
 ];

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { WEAPONS, SLOTS, THROWABLES } from './weaponData.js';
+import { WEAPONS, SLOTS, GUNS, THROWABLES } from './weaponData.js';
+import { applySkin, SKINNABLE } from './skins.js';
 import { WEAPON_MODELS, gasCanModel } from '../world/models.js';
 import { damp, clamp, angleDiff } from '../core/math.js';
 import { settings } from '../core/Settings.js';
@@ -35,6 +36,7 @@ export class WeaponSystem {
     }
     // Elde tutma boyutu ve konumu (uzun silahlar kameraya girmesin)
     const VM = {
+      knife: [1, 0, 0, -0.05], axe: [0.8, 0, -0.06, -0.12], sniper: [0.62, 0, 0.03, -0.22], awm: [0.6, 0, 0.03, -0.22],
       crowbar: [0.8, 0, -0.05, -0.1], pistol: [0.75, 0, 0.03, -0.18], laser: [1, 0, 0.03, -0.12], shotgun: [0.6, 0, 0.03, -0.32],
       smg: [0.75, 0, 0.02, -0.18], rocket: [0.55, 0.02, 0.1, -0.3],
       grenade: [1.2, -0.04, 0.12, 0], head: [0.7, -0.05, 0.1, -0.05], tnt: [1, -0.05, 0.12, 0], c4: [1, -0.05, 0.14, 0],
@@ -43,6 +45,7 @@ export class WeaponSystem {
       this.models[id].scale.setScalar(sc);
       this.models[id].position.set(x, y, z);
     }
+    this.refreshSkins();
     // Eller: silaha göre bir ya da iki el; tek elli silahta sol elde fener
     this.sleeveMat = new THREE.MeshLambertMaterial({ color: '#4e5b31' });
     this.handR = handModel(this.sleeveMat, 1);
@@ -79,6 +82,13 @@ export class WeaponSystem {
     this.shown = null;
     this.pendingMelee = -1;
     this.aim = 0;
+    this.scoped = false;
+    this.meleeId = 'crowbar';
+  }
+
+  // Seçili desenleri eldeki silah modellerine uygula
+  refreshSkins() {
+    for (const id of SKINNABLE) applySkin(this.models[id], id);
   }
 
   get inv() {
@@ -111,6 +121,7 @@ export class WeaponSystem {
     const prev = inv.active;
     const prevThrow = inv.throwKind;
     if (s.slot >= 0) inv.select(s.slot);
+    if (s.key >= 0) inv.selectKey(s.key);
     if (s.next) inv.cycle(1);
     if (s.prev) inv.cycle(-1);
     if (inv.active !== prev || inv.throwKind !== prevThrow) this.onSwitch();
@@ -130,7 +141,9 @@ export class WeaponSystem {
       this.startReload(id);
     }
 
-    this.aim = damp(this.aim, s.aim ? 1 : 0, 12, dt);
+    // Şarjör değişirken dürbünden çıkılır
+    this.aim = damp(this.aim, s.aim && !(w.zoom && this.reloading > 0) ? 1 : 0, 12, dt);
+    this.scoped = !!w.zoom && this.aim > 0.55;
     if (s.aim || (s.fire && g.input.lastDevice !== 'kbm')) this.aimAssist(dt, s.aim ? 1 : 0.35);
 
     const ready = this.cooldown <= 0 && this.reloading <= 0 && this.switchAnim <= 0.3 && player.alive;
@@ -138,7 +151,7 @@ export class WeaponSystem {
       const trigger = w.auto ? s.fire : s.firePressed;
       switch (w.kind) {
         case 'melee':
-          if (s.fire) this.melee();
+          if (s.fire) this.melee(id);
           break;
         case 'hitscan':
         case 'rocket':
@@ -193,7 +206,7 @@ export class WeaponSystem {
     let best = null;
     let bestAng = 0.13;
     for (const z of g.zombies.list) {
-      if (!z.alive) continue;
+      if (!z.alive || z.type.passive || z.friend) continue;
       const target = z.headless ? z.chestPos : z.chestPos.lerp(z.headPos, 0.5);
       tmpV.subVectors(target, eye);
       const d = tmpV.length();
@@ -231,7 +244,7 @@ export class WeaponSystem {
     // Geri tepme sadece görüntüyü sarsar ve kendiliğinden geri döner; nişan yeri kaymaz
     player.kick += w.recoil * (1 - this.aim * 0.5);
     g.audio.play(w.sound);
-    g.input.rumble(id === 'shotgun' || id === 'rocket' ? 0.8 : 0.3, 0.5, id === 'smg' ? 60 : 120);
+    g.input.rumble(id === 'shotgun' || id === 'rocket' || w.zoom ? 0.8 : 0.3, 0.5, id === 'smg' ? 60 : 120);
     g.zombies.alert(player.pos, 35);
     if (g.animals) g.animals.onGunshot(player.pos);
     const eye = player.eye;
@@ -248,7 +261,7 @@ export class WeaponSystem {
 
     // Saçılma: dururken çok küçük, koşarken/zıplarken artar, nişan alınca daha da azalır
     const moveSpread = 0.35 + player.speed * 0.12 + (player.onGround ? 0 : 1.5);
-    const spread = w.spread * moveSpread * (1 - this.aim * 0.6);
+    const spread = this.scoped ? 0 : w.spread * moveSpread * (1 - this.aim * 0.6);
     const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
     const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
     let hitAny = false;
@@ -257,9 +270,14 @@ export class WeaponSystem {
       const a = Math.random() * Math.PI * 2;
       const r = Math.sqrt(Math.random()) * spread;
       const dir = fwd.clone().addScaledVector(right, Math.cos(a) * r).addScaledVector(up, Math.sin(a) * r).normalize();
-      const res = this.hitscan(eye, dir, w);
+      let res = this.hitscan(eye, dir, w);
       if (res.hitZombie) hitAny = true;
       if (res.killed) killAny = true;
+      // Dürbünlü mermisi zombinin içinden geçip arkadakine de vurur
+      for (let k = 0; k < (w.pierce || 0) && res.hitZombie; k++) {
+        res = this.hitscan(res.point.clone().addScaledVector(dir, 1.3), dir, w);
+        if (res.killed) killAny = true;
+      }
       if (i < 3) g.particles.tracer(muzzle, res.point, w.tracer);
     }
     if (hitAny) g.hud.hitMarker(killAny);
@@ -289,6 +307,7 @@ export class WeaponSystem {
       out.point = origin.clone().addScaledVector(dir, zh.t);
       let dmg = w.damage;
       if (w.falloff && zh.t > w.falloff) dmg *= clamp(1 - (zh.t - w.falloff) / 30, 0.25, 1);
+      if (w.bossCap && zh.zombie.type.boss) dmg = Math.min(dmg, w.bossCap);
       const r = g.zombies.damage(zh.zombie, dmg, zh.part, 'bullet', dir);
       g.particles.blood(out.point, dir.clone().multiplyScalar(-0.5), zh.part === 'head' ? 10 : 6);
       g.audio.play('hit', zh.zombie.pos, 0.6);
@@ -333,16 +352,17 @@ export class WeaponSystem {
     }
   }
 
-  melee() {
-    this.cooldown = WEAPONS.crowbar.interval;
+  melee(id) {
+    this.meleeId = id;
+    this.cooldown = WEAPONS[id].interval;
     this.swing = 1;
-    this.pendingMelee = 0.1;
+    this.pendingMelee = id === 'axe' ? 0.18 : id === 'knife' ? 0.06 : 0.1;
     this.game.audio.play('swing');
   }
 
   meleeHit() {
     const g = this.game;
-    const w = WEAPONS.crowbar;
+    const w = WEAPONS[this.meleeId];
     const eye = g.player.eye;
     const fwd = g.player.forward();
     // Önce doğrudan ışın, olmazsa önündeki koniden en yakın zombi
@@ -358,7 +378,7 @@ export class WeaponSystem {
       let best = null;
       let bd = w.range + 0.5;
       for (const z of g.zombies.list) {
-        if (!z.alive) continue;
+        if (!z.alive || z.type.passive || z.friend) continue;
         tmpV.subVectors(z.chestPos, eye);
         const d = Math.hypot(tmpV.x, tmpV.z) - z.radius;
         if (d > bd) continue;
@@ -373,7 +393,14 @@ export class WeaponSystem {
       if (best) zh = { zombie: best, part: 'body', t: bd };
     }
     if (zh) {
-      const r = g.zombies.damage(zh.zombie, w.damage, zh.part, 'melee', fwd);
+      const z = zh.zombie;
+      let dmg = w.damage;
+      // Zombi oyuncuya sırtını dönmüşse bıçak çok daha etkili
+      if (w.backstab && !z.type.boss && Math.sin(z.yaw) * fwd.x + Math.cos(z.yaw) * fwd.z > 0.5) {
+        dmg *= w.backstab;
+        g.hud.toast('Sinsi vuruş!');
+      }
+      const r = g.zombies.damage(z, dmg, zh.part, 'melee', fwd);
       g.particles.blood(zh.part === 'head' ? zh.zombie.headPos : zh.zombie.chestPos, fwd.clone().multiplyScalar(-1), 12);
       g.audio.play('hit', null, 1);
       g.hud.hitMarker(r.killed);
@@ -383,11 +410,32 @@ export class WeaponSystem {
     }
     const wh = g.collision.raycast(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, w.range);
     if (wh && !wh.ground) {
-      if (wh.box && wh.box.data) this.damageObject(wh.box.data, w.damage, true);
+      const data = wh.box && wh.box.data;
+      if (data) this.damageObject(data, w.damage, true);
+      if (w.breaks && data && this.chop(wh, eye.clone().addScaledVector(fwd, wh.t), fwd)) return;
       g.audio.play('clank');
       g.particles.sparks(eye.clone().addScaledVector(fwd, wh.t), fwd.clone().multiplyScalar(-1));
       g.input.rumble(0.3, 0.6, 60);
     }
+  }
+
+  // Balta: ağaç, çit, eşya ve duvar kırar. Kırıldıysa true.
+  chop(hit, point, dir) {
+    const g = this.game;
+    const r = g.demolition.chop(hit.box, point, dir);
+    if (r) {
+      g.addShake(r === 'hit' ? 0.12 : 0.3);
+      g.input.rumble(0.6, 0.6, 100);
+      if (r === 'hole') g.hud.toast('Duvarda geçit açıldı!');
+      else if (r === 'tree') g.hud.toast('Ağaç devriliyor!');
+      return true;
+    }
+    const now = performance.now();
+    if (['static', 'fence', 'tree'].includes(hit.box.data.kind) && now - (this.hardToast || 0) > 4000) {
+      this.hardToast = now;
+      g.hud.toast('Bu çok sağlam, balta bile kıramıyor');
+    }
+    return false;
   }
 
   throwItem() {
@@ -479,7 +527,7 @@ export class WeaponSystem {
     }
     this.switchAnim = Math.max(0, this.switchAnim - dt * 2.2);
     this.kick = damp(this.kick, 0, 18, dt);
-    this.swing = Math.max(0, this.swing - dt * 3.2);
+    this.swing = Math.max(0, this.swing - dt * (modelId === 'knife' ? 5.5 : modelId === 'axe' ? 2.2 : 3.2));
     this.throwAnim = Math.max(0, this.throwAnim - dt * 3);
     this.sway.x = damp(this.sway.x, clamp(-s.lookX * 3, -0.08, 0.08), 10, dt);
     this.sway.y = damp(this.sway.y, clamp(s.lookY * 3, -0.08, 0.08), 10, dt);
@@ -488,7 +536,7 @@ export class WeaponSystem {
     const bp = player.bobPhase;
     const h = this.holder;
     // Silah sadece ateşli silahlarda göz hizasına gelir
-    const gunAim = ['pistol', 'shotgun', 'smg', 'rocket', 'laser'].includes(modelId) ? this.aim : 0;
+    const gunAim = GUNS.includes(modelId) ? this.aim : 0;
     const aimX = gunAim * -0.28;
     h.position.set(
       HOLD.x + aimX + Math.cos(bp) * 0.02 * bob + this.sway.x,
@@ -504,7 +552,18 @@ export class WeaponSystem {
       rz += t * 0.4;
       h.position.y -= t * 0.12;
     }
-    if (modelId === 'crowbar') {
+    // Dürbünden bakarken silah görünmez, dürbün camı ekranı kaplar
+    h.visible = !this.scoped;
+    if (modelId === 'knife') {
+      // Bıçak: öne doğru hızlı hamle
+      const sw = Math.sin(this.swing * Math.PI);
+      rx += 0.25 - sw * 0.35;
+      ry += 0.35 - sw * 0.3;
+      rz += 0.5 - sw * 0.9;
+      h.position.z -= sw * 0.28;
+      h.position.x -= sw * 0.14;
+    }
+    if (modelId === 'crowbar' || modelId === 'axe') {
       // Levye savurma: sağ üstten sol alta
       const sw = Math.sin(this.swing * Math.PI);
       rx += 0.85 - sw * 1.9;
@@ -536,7 +595,7 @@ export class WeaponSystem {
     const show = this.flashTime > 0;
     this.flash.visible = show;
     if (show) {
-      this.flash.position.set(h.position.x - 0.02, h.position.y + 0.06, h.position.z - (modelId === 'shotgun' ? 0.8 : modelId === 'smg' ? 0.5 : 0.35));
+      this.flash.position.set(h.position.x - 0.02, h.position.y + 0.06, h.position.z - (modelId === 'shotgun' ? 0.8 : WEAPONS[modelId] && WEAPONS[modelId].zoom ? 0.75 : modelId === 'smg' ? 0.5 : 0.35));
       this.flash.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
       this.flash.scale.setScalar(modelId === 'shotgun' ? 2 : 1.2);
     }
@@ -560,7 +619,8 @@ export class WeaponSystem {
     }
 
     // Nişan: görüş açısı daralır
-    g.camera.fov = 75 - this.aim * 17;
+    const zoom = (WEAPONS[modelId] && WEAPONS[modelId].zoom) || 0;
+    g.camera.fov = this.scoped ? zoom : 75 - this.aim * 17;
     g.camera.updateProjectionMatrix();
   }
 

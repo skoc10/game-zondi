@@ -40,14 +40,15 @@ export function flat(world, x, z, w, d, color, y = 0.022) {
 
 function sandbags(world, x, z, len, alongX) {
   const n = Math.max(1, Math.round(len / 1.1));
+  const bags = [];
   for (let i = 0; i < n; i++) {
     const t = (i - (n - 1) / 2) * 1.1;
     const bx = alongX ? x + t : x;
     const bz = alongX ? z : z + t;
-    world.block(bx, 0, bz, alongX ? 1.05 : 0.7, 0.45, alongX ? 0.7 : 1.05, '#a89a6b', false);
-    world.block(bx + (alongX ? 0.4 : 0), 0.45, bz + (alongX ? 0 : 0.4), alongX ? 1.05 : 0.7, 0.45, alongX ? 0.7 : 1.05, '#9a8c5f', false);
+    bags.push(world.block(bx, 0, bz, alongX ? 1.05 : 0.7, 0.45, alongX ? 0.7 : 1.05, '#a89a6b', false));
+    bags.push(world.block(bx + (alongX ? 0.4 : 0), 0.45, bz + (alongX ? 0 : 0.4), alongX ? 1.05 : 0.7, 0.45, alongX ? 0.7 : 1.05, '#9a8c5f', false));
   }
-  world.collision.add(boxFromBase(x, 0, z, alongX ? n * 1.1 : 0.8, 0.9, alongX ? 0.8 : n * 1.1, { kind: 'static' }));
+  world.collision.add(boxFromBase(x, 0, z, alongX ? n * 1.1 : 0.8, 0.9, alongX ? 0.8 : n * 1.1, { kind: 'static', mesh: bags[0], extra: bags, whole: true }));
 }
 
 function armyTruck(world, x, z, rotY, wrecked = true) {
@@ -66,7 +67,7 @@ function armyTruck(world, x, z, rotY, wrecked = true) {
   world.root.add(g);
   const c = Math.abs(Math.cos(rotY));
   const s = Math.abs(Math.sin(rotY));
-  world.collision.add(boxFromBase(x, 0, z, 2.5 * c + 7 * s, 3.7, 2.5 * s + 7 * c, { kind: 'static' }));
+  world.collision.add(boxFromBase(x, 0, z, 2.5 * c + 7 * s, 3.7, 2.5 * s + 7 * c, { kind: 'static', mesh: g, whole: true }));
 }
 
 // Yol: x1,z1 → x2,z2 eksen hizalı şerit

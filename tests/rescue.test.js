@@ -92,7 +92,7 @@ describe('bölümler arası taşıma', () => {
     expect(loadProgress(st)).toEqual({ level: 2, health: 80 });
     st.setItem('zondi-ilerleme', '{bozuk');
     expect(loadProgress(st)).toBeNull();
-    st.setItem('zondi-ilerleme', JSON.stringify({ level: 7 }));
+    st.setItem('zondi-ilerleme', JSON.stringify({ level: 5 }));
     expect(loadProgress(st)).toBeNull();
     saveProgress({ level: 4 }, st);
     expect(loadProgress(st)).toEqual({ level: 4 });
@@ -109,15 +109,30 @@ describe('bölüm kilitleri', () => {
     const st = memoryStorage();
     expect(isUnlocked(1, null, st)).toBe(true);
     expect(isUnlocked(2, null, st)).toBe(false);
-    unlockLevel(3, false, st);
-    expect([1, 2, 3, 4].map((l) => isUnlocked(l, null, st))).toEqual([true, true, true, false]);
+    unlockLevel(3, null, st);
+    // 6 = "İnsan Birliği": hikâyede 3. bölümden sonra gelir
+    expect([1, 2, 3, 6, 4].map((l) => isUnlocked(l, null, st))).toEqual([true, true, true, false, false]);
     // Geri gitmez
-    unlockLevel(2, false, st);
-    expect(loadUnlocked(st).level).toBe(3);
-    unlockLevel(4, false, st);
+    unlockLevel(2, null, st);
+    expect(loadUnlocked(st)).toBe(2);
+    unlockLevel(4, null, st);
+    expect(isUnlocked(6, null, st)).toBe(true);
     expect(isUnlocked(4, 'space', st)).toBe(false);
-    unlockLevel(4, true, st);
+    unlockLevel(4, 'space', st);
     expect(isUnlocked(4, 'space', st)).toBe(true);
+    expect(isUnlocked(8, null, st)).toBe(false);
+  });
+
+  it('eski biçimdeki kilit kaydı korunur, istasyonu bitirene Ay açılır', async () => {
+    const { isUnlocked } = await import('../src/core/Progress.js');
+    const st = memoryStorage();
+    st.setItem('zondi-acik', JSON.stringify({ level: 4, space: true }));
+    expect(isUnlocked(4, 'space', st)).toBe(true);
+    expect(isUnlocked(7, null, st)).toBe(true);
+    expect(isUnlocked(8, null, st)).toBe(false);
+    st.setItem('zondi-sonlar', JSON.stringify(['peace']));
+    expect(isUnlocked(8, null, st)).toBe(true);
+    expect(isUnlocked(9, null, st)).toBe(false);
   });
 
   it('bozuk kilit kaydı yok sayılır; eski ilerleme kaydı bölümü açar', async () => {

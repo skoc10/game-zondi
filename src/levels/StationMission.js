@@ -9,11 +9,11 @@ const DESTRUCT_TIME = 45;
 const SURRENDER_AT = 0.15;
 
 // Her bölmede çıkan uzaylılar [uzaylı, drone]
-const ROOM_ENEMIES = [[2, 2], [5, 3], [6, 4], [4, 0]];
+const ROOM_ENEMIES = [[2, 1], [4, 2], [4, 3], [3, 0]];
 const QUEEN_POS = { x: 0, z: -156 };
 const CRYSTALS = { 1: [[-11, -144], [11, -144]], 2: [[0, -136], [-9, -156], [9, -156]] };
 
-// 4. bölüm (b): uzaylıların ele geçirdiği istasyon. Bölmeleri temizle, Kraliçe'yi durdur.
+// Uzay istasyonu: uzaylıların ele geçirdiği istasyon. Bölmeleri temizle, Kraliçe'yi durdur.
 export class StationMission {
   constructor(game) {
     this.game = game;
@@ -49,7 +49,7 @@ export class StationMission {
     g.player.gravity = SPACE_GRAVITY;
     g.explosives.gravity = SPACE_THROW_GRAVITY;
     this.spawnRoom(0);
-    g.hud.banner('UZAY İSTASYONU', 4);
+    g.hud.banner('7. BÖLÜM: UZAY İSTASYONU', 4);
     g.radio.say('Komutan', 'İstasyona yanaştın! Yerçekimi düşük: zıplayınca süzülürsün, bombalar yavaş düşer.', 6);
     g.radio.say('Komutan', 'Uzaylılar istasyonu ele geçirmiş. Her bölmeyi temizle, enerji kapıları açılacak.', 6);
   }
@@ -400,7 +400,7 @@ export class StationMission {
   endText(win) {
     if (win) {
       const e = ENDINGS[this.endingId || 'victory'];
-      return { title: e.title, sub: `${e.sub} ZONDI'yi bitirdin!` };
+      return { title: e.title, sub: `${e.sub} Ama Ay'dan garip bir sinyal geliyor...` };
     }
     if (this.failed) return { title: 'İSTASYONLA BİRLİKTE YANDIN', sub: 'İmha sayımı bitti ama kaçış kapsülüne yetişemedin.' };
     return { title: 'ÖLDÜN', sub: 'Uzaylılar istasyonu elinde tuttu...' };

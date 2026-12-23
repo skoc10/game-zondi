@@ -21,17 +21,23 @@ Deposu boş bir arabanın yanında doğuyorsun. Elinde sadece **fener** ve **lev
 3. **Nükleer Tesis:** Salgın kuzeydoğudaki nükleer tesiste başladı.
    - Lazerli **bilim insanları** ve zehir şişesi atan **kimyagerler** tesisi koruyor.
    - Kontrol odasındaki **Dr. Kaos** kalkanlı: önce iki mor kalkan direğini yık. Canı azalınca zombi çağırır.
-   - Dr. Kaos ölünce reaktör kapısı açılır. Bombayı çekirdeğe kur (**E basılı tut**). **90 saniyede** reaktörden 140 m uzaklaş!
-4. **Roket ve Uzay İstasyonu:**
-   - Güneybatıdaki roket üssünde konsoldan fırlatma sayımını başlat. Zombiler konsola saldırır; **60 saniye** savun.
+   - Dr. Kaos ölünce **özel C4**'ü düşer ve reaktör kapısı açılır. C4'ü al, çekirdeğe kur (**E basılı tut**) ve **120 saniyede** reaktörden 140 m uzaklaş!
+4. **İnsan Birliği:** Kampta **Yüzbaşı Defne** ile tanış. Gizli laboratuvarlardaki **Mert** ve **Nil** de birliğine katılır; yanında savaşırlar, Nil seni iyileştirir. Üç laboratuvardan demir, buz ve Kaos **DNA**'sını al, kampa dön ve baskını birlikte püskürt. Yollarda Dr. Kaos'un zombileşmiş klonları pusu kurar.
+5. **Yeraltı Laboratuvarı:** Birlikle klon tesisine in. Odalar temizlendikçe kapılar açılır: DNA tüplerini topla, klon üreten yeşil tankları kır, **Dev Kaos**'u yen.
+6. **Roket Üssü:**
+   - Güneybatıdaki roket üssünde konsoldan fırlatma sayımını başlat. Zombiler konsola saldırır; **50 saniye** savun.
    - Kuledeki sarı asansörle rokete bin ve fırlatmayı izle.
+7. **Uzay İstasyonu:**
    - Uzay istasyonunda yerçekimi düşük, pencerede Dünya görünür. Mor **uzaylılar** lazerle ateş eder, uçan **droneler** yaklaşınca patlar.
    - Her bölme temizlenince enerji kapısı açılır. Çekirdek odasındaki **Uzaylı Kraliçe** üç aşamalı: pembe kristaller kalkanını besler.
    - **Büyük final, üç son:**
      - **Zafer:** Kraliçe'yi öldür → DÜNYA KURTARILDI!
      - **Kahraman:** çekirdek odasındaki kırmızı **İMHA** konsolunda E'yi basılı tut; 45 saniyede yanaşma bölmesindeki **kaçış kapsülüne** koş. Yetişemezsen istasyonla birlikte yanarsın.
      - **Barış:** Kraliçe'nin canı çok azalınca **teslim olur**; yanına gidip E'yi basılı tutarsan anlaşırsın. İstersen işini bitirebilirsin.
-   - Bölüm sonundaki ekranda kaç sonu bulduğun yazar (7 son).
+8. **Ay Yüzeyi:** Düşük yerçekiminde **Ay arabasıyla** beş kraterden Ay kristali topla, üssün jeneratörünü çalıştır ve mağarayı aç. Canlıların bir kısmı dost (deniz yıldızı, hava solucanı, yavru ahtapot: E ile sevince hediye verirler), bir kısmı düşman (Ay akrebi, ruh kemirgesi).
+9. **Ay Mağarası:** **Silikon Ahtapot**'u Kaos'un çipi yönetiyor. Pembe kristalleri kır, sonra çipe ateş et: ahtapot özgür kalır ve **Kozmik Kaos**'a karşı sana yardım eder (**Ay Dostluğu** sonu).
+
+Bölüm sonundaki ekranda kaç sonu bulduğun yazar (8 son).
 
 ### Hayatta Kal (bağımsız, sonsuz mod)
 
@@ -89,7 +95,7 @@ Dokunmatik ekranda kontroller kendiliğinden açılır. Oyun yatay oynanır; dok
 | Al / etkileşim | E | X / □ |
 | Şarjör | R | B / ○ |
 | Fener | F | Y / △ |
-| Eşya seç | 1–8, tekerlek, Q | RB / LB |
+| Eşya seç | 1–9 ve 0, tekerlek, Q (1: levye, bıçak, balta · 0: sniper, AWM) | RB / LB |
 | C4 patlat | G (C4 eldeyken sağ tık) | D-pad ▲ |
 | Duraklat | Esc, P | Start / Options |
 | Kaydet | K | Back / View · Share / Create |
@@ -113,7 +119,7 @@ Binmek ve inmek için E tuşu (kolda X / □) kullanılır. Araçtayken kamera a
 | Uçak | W/S gaz, fare ile yönlendirme, sol tık bomba | RT/LT gaz, sol çubuk, RB bomba |
 
 - **Hasar yavaşlatır:** araç hasar aldıkça azami hızı ve ivmesi düşer (kara aracı en kötü durumda %35, helikopter ve uçak %70 hıza iner). Patlayıp yanan araç tamir edilemez.
-- **Tamir:** araba parçalarını topla (benzinlikte, hasarlı araçların yanında, sandıklarda ve haritada; en çok 6 tane, envanterde görünür). Hasarlı aracın yanında E'ye (X / □) basılı tut: kaporta parçası +%20, yedek tekerlek +%30, akü +%40, motor +%70. E'ye kısa basınca araca binilir. Benzinlikteki pikap ile köydeki cip hasarlı başlar.
+- **Tamir:** araba parçalarını topla (benzinlikte, hasarlı araçların yanında, sandıklarda ve haritada; en çok 6 tane, envanterde görünür). Hasarlı aracın yanında E'ye (X / □) basılı tut: kaporta parçası +%20, yedek tekerlek +%30, akü +%40, motor +%70. E'ye kısa basınca araca binilir. Çiftlikteki pikap ile köydeki cip hasarlı başlar.
 - Oyun kolu tarayıcının Gamepad API'si ile çalışır. Kolu bağlayıp herhangi bir tuşa basman yeterli.
 - Menüler de kolla gezilebilir.
 - Ekrandaki tuş ipuçları son kullandığın cihaza göre değişir.
@@ -133,6 +139,8 @@ Binmek ve inmek için E tuşu (kolda X / □) kullanılır. Araçtayken kamera a
   - Sürünen: bacakları yok, yerde sürünür; alçakta olduğu için fark etmesi zor
   - Kolsuz: kolları yok, ısırarak saldırır, daha hızlı
   - Patlayan: koca göbekli, damarları parlar; yanına gelip patlar. Kafasından vurulursa yerinde patlar, gövdesinden öldürülürse kafası düşer
+  - Demir: çok sağlam, yavaş · Buz: dokununca yavaşlatır · Ateş: dokununca yakar · Elektrikli: çarpar · Yaylı: zıplayarak gelir
+  - Kaos klonu: Dr. Kaos'un zombileşmiş yardımcısı, lazer atar
 - **İnsanlar ve uzaylılar** (yeşil değil): bilim insanı (lazer), kimyager (zehir bulutu), Dr. Kaos; uzaylı (lazer), drone (uçar, patlar), Uzaylı Kraliçe
 - **Vuruş kuralı** (tabanca, levye ve makinelide bir mermi ya da darbe = 1 vuruş):
 
@@ -144,7 +152,12 @@ Binmek ve inmek için E tuşu (kolda X / □) kullanılır. Araçtayken kamera a
   | Zırhlı, asker | 3 | 2 |
 
   Zırhlı ve askerlerde kask ilk kafa vuruşunu, yelek ilk gövde vuruşunu yutar. Pompalı yakından tek atışta normal zombiyi öldürür.
-- **Silahlar:** Levye, tabanca, pompalı, makineli, roketatar, lazer (bilim insanlarından ve uzaylılardan düşer). Silahlar ayrıntılı (nişangah, şarjör, namlu altı fener); birinci şahıs elleri görünür, tek elli silahta sol elinde fener tutarsın.
+- **Silahlar:** Levye, tabanca, pompalı, makineli, roketatar, lazer (bilim insanlarından ve uzaylılardan düşer), sniper, AWM, bıçak ve balta. Balta her bölümün, sniper 2. bölümden, AWM 4. bölümden itibaren başlangıç noktasının yanında yerde durur (Hayatta Kal'da sadece balta); askeri sandıklardan da çıkarlar.
+  - **Sniper ve AWM:** nişan alınca dürbün açılır; mermi zombinin içinden geçip arkadakine de vurur. Patronlara tek mermide sınırlı hasar verirler.
+  - **Bıçak:** çok hızlı; arkadan vurunca dört kat hasar.
+  - **Balta:** ağaçları devirir; çitleri, mobilyaları, enkazları, araçları kırar, ev duvarlarında ve çatılarda geçit açar. Tesis, roket üssü ve istasyon duvarları kırılmaz. Kırdıkların kayıtta saklanır.
+- **Silah desenleri:** ana menüdeki (ya da envanterdeki) ekrandan her silaha kamuflaj, alev, ejderha, buz, neon, galaksi, kaplan, altın, zombi ya da şeker deseni seç; istersen 16×16 kareye kendi çizimini yap.
+- **Silah görünümü:** Silahlar ayrıntılı (nişangah, şarjör, namlu altı fener); birinci şahıs elleri görünür, tek elli silahta sol elinde fener tutarsın.
 - **Nişangah:** ortada nokta; hedefin üstündeyken kırmızı, kafadayken sarı; ateşli silahla nişan alınca kırmızı nokta ve halka.
 - **Fener:** fener (48 m), güçlü fener (74 m), projektör fener (100 m). Daha iyisini haritada ve sandıklarda bulursun.
 - **Envanter ve kıyafetler** (I): kafa, üst, alt ve ayakkabı yuvaları, 8 yerlik çanta.
