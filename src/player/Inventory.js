@@ -141,6 +141,30 @@ export class Inventory {
     return isNew;
   }
 
+  // Yere bırakılabilir mi: levye ve bıçak hep yanında kalır
+  canDrop(id) {
+    if (id === 'crowbar' || id === 'knife') return false;
+    return id in this.owned ? this.owned[id] : this.counts[id] > 0;
+  }
+
+  // Silahı bütün mermisiyle, bomba ve patlayıcıyı birer birer çıkarır. Yere düşecek eşyayı döner.
+  drop(id) {
+    if (!this.canDrop(id)) return null;
+    if (!(id in this.owned)) {
+      this.counts[id]--;
+      this.ensureValid();
+      return { type: id };
+    }
+    const ammo = (this.mag[id] || 0) + (this.reserve[id] || 0);
+    this.owned[id] = false;
+    if (id in this.mag) {
+      this.mag[id] = 0;
+      this.reserve[id] = 0;
+    }
+    this.ensureValid();
+    return { type: 'weapon', weapon: id, ammo };
+  }
+
   addAmmo(id, n) {
     const before = this.reserve[id];
     this.reserve[id] = Math.min(WEAPONS[id].maxReserve, before + n);

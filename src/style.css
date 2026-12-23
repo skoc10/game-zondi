@@ -252,7 +252,7 @@ body.touch #vehicle-panel .bar { margin: 1px 0; }
 .inv-drop { padding: 6px 10px; font-size: 12px; display: flex; align-items: center; }
 #inv-stats { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 13px; background: rgba(0, 0, 0, 0.3); padding: 8px 12px; border-radius: 6px; }
 #inv-stats b { color: #fff59d; }
-#inv-bag-title, #inv-parts-title { color: #9cff57; text-align: left; margin-top: 6px; font-size: 16px; }
+#inv-bag-title, #inv-parts-title, #inv-weapons-title { color: #9cff57; text-align: left; margin-top: 6px; font-size: 16px; }
 /* Kova: görüş daralır */
 #bucket-view { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 55% 45% at center, transparent 60%, rgba(40, 45, 50, 0.95) 100%); }
 
@@ -304,3 +304,8 @@ body.touch #slots.many .slot { width: 36px; font-size: 8px; }
 #skin-palette { display: grid; grid-template-columns: repeat(7, 34px); gap: 5px; margin-bottom: 8px; }
 #skin-palette .menu-item { height: 34px; padding: 0; font-size: 11px; line-height: 30px; }
 @media (max-height: 760px) { #menu-levels .menu-box { margin: auto; gap: 6px; } #menu-levels .menu-item { padding: 7px 12px; font-size: 15px; } #menu-main { align-items: flex-start; } #menu-main .menu-box { margin: auto; gap: 6px; } #menu-main .menu-item { padding: 8px 14px; } #menu-main h1 { margin: 0; } }
+/* Envanterdeki silah listesi: üç sütun; uzun envanter kayar */
+#inv-weapons { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 5px; }
+#inv-weapons .inv-row { grid-template-columns: 1fr auto; background: rgba(255, 255, 255, 0.05); padding: 6px 10px; }
+#menu-inventory { overflow-y: auto; }
+#menu-inventory .menu-box { margin: auto; }

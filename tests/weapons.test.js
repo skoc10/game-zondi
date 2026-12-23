@@ -53,6 +53,24 @@ describe('yeni silahlar', () => {
     expect(inv.selectKey(9)).toBe(false);
   });
 
+  it('silah mermisiyle bırakılır ve aynen geri alınır; levye ve bıçak bırakılamaz', () => {
+    const inv = new Inventory();
+    inv.addWeapon('awm', 12);
+    inv.select(SLOTS.indexOf('awm'));
+    const d = inv.drop('awm');
+    expect(d).toEqual({ type: 'weapon', weapon: 'awm', ammo: 12 });
+    expect(inv.owned.awm).toBe(false);
+    expect(inv.activeId).toBe('crowbar');
+    inv.addWeapon(d.weapon, d.ammo);
+    expect([inv.mag.awm, inv.reserve.awm]).toEqual([5, 7]);
+    expect(inv.drop('crowbar')).toBeNull();
+    expect(inv.drop('knife')).toBeNull();
+    expect(inv.drop('pistol')).toBeNull();
+    inv.addItem('grenade', 2);
+    expect(inv.drop('grenade')).toEqual({ type: 'grenade' });
+    expect(inv.counts.grenade).toBe(1);
+  });
+
   it('eski kayıtta olmayan silahlar sorun çıkarmaz', () => {
     const inv = new Inventory();
     inv.restore({ owned: { crowbar: true, smg: true }, mag: { smg: 10 }, reserve: { smg: 20 }, active: 3 });
