@@ -3,10 +3,10 @@ import { Inventory } from '../src/player/Inventory.js';
 import { SLOTS, WEAPONS } from '../src/weapons/weaponData.js';
 
 describe('envanter', () => {
-  it('başlangıçta sadece levye var', () => {
+  it('başlangıçta levye ve bıçak var', () => {
     const inv = new Inventory();
     expect(inv.activeId).toBe('crowbar');
-    expect(SLOTS.filter((_, i) => inv.hasSlot(i))).toEqual(['crowbar']);
+    expect(SLOTS.filter((_, i) => inv.hasSlot(i))).toEqual(['crowbar', 'knife']);
   });
 
   it('yeni silah şarjörü doldurur, kalan yedeğe gider', () => {
@@ -45,9 +45,11 @@ describe('envanter', () => {
     inv.cycle(1);
     expect(inv.activeId).toBe('tnt');
     inv.cycle(1);
+    expect(inv.activeId).toBe('knife');
+    inv.cycle(1);
     expect(inv.activeId).toBe('crowbar');
     inv.cycle(-1);
-    expect(inv.activeId).toBe('tnt');
+    expect(inv.activeId).toBe('knife');
   });
 
   it('fırlatılabilir slotu bomba ve zombi kafası arasında geçiş yapar', () => {

@@ -1,3 +1,11 @@
+// Bölüm başında oyuncunun yanına bırakılan yeni silahlar [silah, mermi]
+export function starterWeapons(level) {
+  const list = [['axe', 0]];
+  if (level >= 2 && level !== 5) list.push(['sniper', 24]);
+  if ([4, 6, 7, 8, 9].includes(level)) list.push(['awm', 15]);
+  return list;
+}
+
 // Bölüm doğrudan (kayıtsız) başlatılınca verilen hazır eşyalar
 // sub 'space': fırlatmadan sonra istasyonda başlanırsa lazer de verilir
 export function applyLoadout(level, inventory, player, sub = null) {

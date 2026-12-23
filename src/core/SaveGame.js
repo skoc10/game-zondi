@@ -108,6 +108,7 @@ export function captureSave(g) {
       x: round(v.state.x), y: round(v.state.y), z: round(v.state.z), yaw: round(v.state.yaw),
       fuel: v.state.fuel, hp: v.hp, alive: v.alive,
     })),
+    broken: g.demolition ? g.demolition.log : [],
     props: g.props ? g.props.serialize() : null,
     mission: g.mission && g.mission.saveState ? g.mission.saveState() : null,
   };
@@ -149,6 +150,9 @@ export function applySave(g, d) {
       if (!s.alive) destroyPylon(w, py);
     });
   }
+
+  // Baltayla kırılan ağaç, duvar ve eşyalar
+  if (g.demolition) g.demolition.restore(d.broken);
 
   // Yerdeki eşyalar
   g.pickups.clear();

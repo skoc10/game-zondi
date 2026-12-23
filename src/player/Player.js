@@ -98,8 +98,10 @@ export class Player {
     }
     this.chill = Math.max(0, this.chill - dt);
     this.updateBurn(dt);
-    this.yaw -= s.lookX;
-    this.pitch = clamp(this.pitch - s.lookY, -1.5, 1.5);
+    // Dürbünde görüş daraldıkça bakış yavaşlar
+    const look = s.lookScale || 1;
+    this.yaw -= s.lookX * look;
+    this.pitch = clamp(this.pitch - s.lookY * look, -1.5, 1.5);
 
     const sin = Math.sin(this.yaw);
     const cos = Math.cos(this.yaw);

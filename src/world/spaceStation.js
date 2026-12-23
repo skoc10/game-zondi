@@ -97,6 +97,11 @@ export class SpaceWorld extends World {
     this.decorate();
   }
 
+  // İstasyon, laboratuvar ve mağara duvarları kırılmaz; küçük eşyalar kırılır
+  hardFor(w, h, d) {
+    return w > 3.3 || h > 2.6 || d > 3.3;
+  }
+
   buildSky() {
     // Yıldızlar
     const n = 1500;

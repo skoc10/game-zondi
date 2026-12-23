@@ -129,7 +129,7 @@ export class MoonWorld extends SpaceWorld {
       m.position.set(x, h / 2, z);
       m.rotation.y = this.rng() * 0.5;
       this.root.add(m);
-      this.collision.add(boxFromBase(x, 0, z, s, h, s, { kind: 'static' }));
+      this.collision.add(boxFromBase(x, 0, z, s, h, s, { kind: 'static', mesh: m, whole: true }));
     }
     // Krateri uzaktan belli eden renkli ışıklı taşlar
     for (let i = 0; i < 6; i++) {
@@ -144,6 +144,7 @@ export class MoonWorld extends SpaceWorld {
     this.root.add(light);
     if (c.key === 'star') {
       // Kristale basamaklarla çıkılır (düşük yerçekimi)
+      // (3,3 m'den geniş: baltayla kırılmaz, kristale çıkan yol kapanmasın)
       this.block(c.x + 5, 0, c.z, 3.4, 1.8, 3.4, '#7b7f87');
       this.block(c.x + 1, 0, c.z + 5, 3.4, 3.8, 3.4, '#878b93');
     } else if (c.key === 'octopus') {

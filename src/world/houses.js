@@ -112,7 +112,7 @@ function place(world, x, z, door, kind, lx, lz, lrot = 0) {
   const quarter = Math.abs(Math.sin(yaw)) > 0.7;
   const w = quarter ? f.d : f.w;
   const d = quarter ? f.w : f.d;
-  world.collision.add(boxFromBase(wx, 0, wz, w, f.h, d, { kind: 'static' }));
+  world.collision.add(boxFromBase(wx, 0, wz, w, f.h, d, { kind: 'static', mesh: g, whole: true, hard: kind === 'bed' }));
   return { x: wx, z: wz };
 }
 
