@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { VEHICLE_TYPES } from './vehicleTypes.js';
 import { VEHICLE_MODELS, playerAvatar } from './vehicleModels.js';
 import { stepGround, stepHeli, stepPlane, ramDamage } from './vehiclePhysics.js';
+import { damagedSpec, PARTS } from './parts.js';
 import { boxFromBase } from '../core/Collision.js';
 import { coveredExplosionDamage } from '../core/combat.js';
 import { VEHICLE_SPOTS, MAP_HALF } from '../world/World.js';
@@ -50,6 +51,11 @@ class Vehicle {
 
   get center() {
     return new THREE.Vector3(this.state.x, this.state.y + this.spec.height * 0.5, this.state.z);
+  }
+
+  // Sağlamlık oranı 0..1
+  get health() {
+    return clamp(this.hp / this.spec.hp, 0, 1);
   }
 
   get isAir() {
@@ -155,7 +161,8 @@ export class VehicleManager {
 
   enterLabel(v) {
     if (v.dryTank && v.state.fuel <= 0) return `${v.spec.enter} (depo boş — 3 benzin bidonu dök)`;
-    return `${v.spec.enter} (yakıt %${Math.round((v.state.fuel / v.spec.fuel) * 100)})`;
+    const broken = v.health < 0.99 ? ` · hasar %${Math.round((1 - v.health) * 100)}` : '';
+    return `${v.spec.enter} (yakıt %${Math.round((v.state.fuel / v.spec.fuel) * 100)}${broken})`;
   }
 
   enter(v) {
@@ -262,6 +269,15 @@ export class VehicleManager {
       this.game.player.hurt = Math.min(0.5, this.game.player.hurt + amount / 200);
     }
     if (v.hp <= 0) this.destroy(v, cause);
+  }
+
+  // Parça tak: sağlamlık artar, araç yeniden hızlanır
+  repair(v, partId) {
+    const g = this.game;
+    v.hp = Math.min(v.spec.hp, v.hp + v.spec.hp * PARTS[partId].repair);
+    g.audio.play('clank', v.pos, 1);
+    g.particles.emit({ pos: v.center, count: 16, colors: ['#fff59d', '#ffb300', '#b0bec5'], speed: 4, up: 3, life: 0.6, size: 0.1, glow: true, gravity: 12 });
+    g.input.rumble(0.3, 0.5, 150);
   }
 
   destroy(v) {
@@ -400,20 +416,22 @@ export class VehicleManager {
     }
     const c = this.controls(s, v);
     const col = g.collision;
+    // Hasarlı araç yavaş gider
+    const perf = damagedSpec(spec, v.health);
     g.player.hurt = Math.max(0, g.player.hurt - dt * 1.5);
 
     if (spec.kind === 'ground') {
-      stepGround(st, c, spec, dt);
+      stepGround(st, c, perf, dt);
       this.resolveGround(v, dt);
       this.ram(v, dt);
     } else if (spec.kind === 'heli') {
       const groundY = col.groundHeight(st.x, st.z, 1.4, st.y + 0.01, 0.5);
-      stepHeli(st, c, spec, dt, groundY);
+      stepHeli(st, c, perf, dt, groundY);
       st.y = Math.min(st.y, 90);
       this.resolveAir(v, 1.6, 2.6);
     } else {
       const groundY = col.groundHeight(st.x, st.z, 0.8, st.y + 0.01, 0.3);
-      const r = stepPlane(st, c, spec, dt, groundY);
+      const r = stepPlane(st, c, perf, dt, groundY);
       this.planeBoundary(v, dt);
       if (r.crashed) {
         g.hud.banner('DÜŞTÜN!', 2);

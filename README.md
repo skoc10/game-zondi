@@ -112,6 +112,8 @@ Binmek ve inmek için E tuşu (kolda X / □) kullanılır. Araçtayken kamera a
 | Helikopter | W/S ileri-geri, A/D dönüş, Space yüksel, C alçal, sol tık makineli, sağ tık bomba | Sol çubuk, RT yüksel, LT alçal, RB makineli, LB bomba |
 | Uçak | W/S gaz, fare ile yönlendirme, sol tık bomba | RT/LT gaz, sol çubuk, RB bomba |
 
+- **Hasar yavaşlatır:** araç hasar aldıkça azami hızı ve ivmesi düşer (kara aracı en kötü durumda %35, helikopter ve uçak %70 hıza iner). Patlayıp yanan araç tamir edilemez.
+- **Tamir:** araba parçalarını topla (benzinlikte, hasarlı araçların yanında, sandıklarda ve haritada; en çok 6 tane, envanterde görünür). Hasarlı aracın yanında E'ye (X / □) basılı tut: kaporta parçası +%20, yedek tekerlek +%30, akü +%40, motor +%70. E'ye kısa basınca araca binilir. Benzinlikteki pikap ile köydeki cip hasarlı başlar.
 - Oyun kolu tarayıcının Gamepad API'si ile çalışır. Kolu bağlayıp herhangi bir tuşa basman yeterli.
 - Menüler de kolla gezilebilir.
 - Ekrandaki tuş ipuçları son kullandığın cihaza göre değişir.

@@ -34,6 +34,7 @@ import { SURVIVAL_LEVEL, loadRecord, formatSurvival } from '../levels/survivalLo
 import { AnimalManager } from '../entities/Animals.js';
 import { PropManager } from '../entities/Props.js';
 import { ENDINGS, ESCAPE_NAMES, ALL_ENDINGS, unlockEnding } from '../levels/endings.js';
+import { PARTS, PART_IDS, PARTS_MAX, REPAIR_TIME, DAMAGED_SPOTS, choosePart, partCount } from '../vehicles/parts.js';
 import { GEAR, GEAR_SLOTS, SLOT_NAMES, BAG_MAX, FLASH_LEVELS, gearStats, equip, unequip, dropFromBag, pickUpGear } from '../player/gear.js';
 import { loadProgress, saveProgress, LAST_LEVEL, unlockLevel, isUnlocked } from './Progress.js';
 import { applyLoadout } from '../levels/loadouts.js';
@@ -152,6 +153,9 @@ export class Game {
         }
       }
     }
+    // Haritadaki bazı araçlar hasarlı bulunur; parçayla tamir edilir
+    if (!space) for (const [i, hp] of Object.entries(DAMAGED_SPOTS)) this.vehicles.list[i].hp *= hp;
+    this.repair = null;
     this.inventory.reset();
     if (level === 1) GAS_SPOTS.forEach((s, i) => this.pickups.spawn('gas', s.x, s.z, { spot: i }));
     // Uzayda zombi doğurucu yok
@@ -159,6 +163,7 @@ export class Game {
     else {
       this.spawner.populate();
       this.scatterGear();
+      this.scatterParts();
       this.props.scatter();
     }
     this.gasDelivered = 0;
@@ -547,6 +552,34 @@ export class Game {
     }
   }
 
+  spawnPart(x, z, id = null, persist = false) {
+    const part = id || pickWeighted([['plate', 4], ['tire', 3], ['battery', 2], ['engine', 1]]);
+    return this.pickups.spawn('part', x, z, { part, persist });
+  }
+
+  // Araba parçaları: benzin pompalarının ve hasarlı araçların yakınında, kalanı haritada rastgele
+  scatterParts(count = 10) {
+    const place = (x, z, r, id = null) => {
+      for (let k = 0; k < 40; k++) {
+        const px = x + rand(-r, r);
+        const pz = z + rand(-r, r);
+        if (this.collision.blockedAt(px, pz, 0.8, 2)) continue;
+        this.spawnPart(px, pz, id, true);
+        return;
+      }
+    };
+    for (const i of Object.keys(DAMAGED_SPOTS)) {
+      const st = this.vehicles.list[i].state;
+      place(st.x, st.z, 9, 'tire');
+    }
+    const pump = this.world.fuelPoints[0];
+    if (pump) {
+      place(pump.x, pump.z, 10, 'battery');
+      place(pump.x, pump.z, 10, 'engine');
+    }
+    for (let i = 0; i < count; i++) place(0, 0, 200);
+  }
+
   // Giyilen eşyaların etkisi: hasar azaltma, hız, dayanıklılık, kafa feneri, kol rengi
   applyGear() {
     const inv = this.inventory;
@@ -601,6 +634,11 @@ export class Game {
         return `<div class="inv-bag-item"><div class="menu-item btn inv-row" data-action="gear-eq-${i}"><i style="background:${g.color}"></i><b>${esc(g.name)}</b><small>${SLOT_NAMES[g.slot]} · ${esc(g.desc)}</small><em>Giy</em></div><div class="menu-item btn inv-drop" data-action="gear-drop-${i}">Bırak</div></div>`;
       }).join('')
       : '<p class="sub small">Çanta boş. Yerde, sandıklarda ve zombilerin üstünde kıyafet bulabilirsin.</p>';
+    document.getElementById('inv-parts-title').textContent = `Araba parçaları (${partCount(inv.parts)}/${PARTS_MAX})`;
+    document.getElementById('inv-parts').innerHTML = PART_IDS.filter((id) => inv.parts[id] > 0).map((id) => {
+      const q = PARTS[id];
+      return `<div class="inv-bag-item"><div class="inv-row"><i style="background:${q.color}"></i><b>${q.name} × ${inv.parts[id]}</b><small>${q.desc} · +%${Math.round(q.repair * 100)} sağlamlık</small></div><div class="menu-item btn inv-drop" data-action="gear-partdrop-${id}">Bırak</div></div>`;
+    }).join('') || '<p class="sub small">Parça yok. Benzinlikte, hasarlı araçların yanında ve sandıklarda bulabilirsin.</p>';
     const fl = FLASH_LEVELS[inv.flashLevel];
     const pct = (v) => `${v >= 0 ? '+' : ''}${Math.round(v * 100)}%`;
     document.getElementById('inv-stats').innerHTML = [
@@ -622,6 +660,13 @@ export class Game {
       const before = inv.gear;
       inv.gear = unequip(inv.gear, action.slice(8));
       if (inv.gear === before) this.hud.toast('Çanta dolu');
+    } else if (action.startsWith('gear-partdrop-')) {
+      const id = action.slice(14);
+      if (PARTS[id] && inv.usePart(id)) {
+        const p = this.player.pos;
+        const f = this.player.forward();
+        this.spawnPart(p.x + f.x * 1.2, p.z + f.z * 1.2, id, true);
+      }
     } else if (action.startsWith('gear-drop-')) {
       const r = dropFromBag(inv.gear, parseInt(action.slice(10), 10));
       inv.gear = r.gear;
@@ -643,10 +688,12 @@ export class Game {
     this.particles.emit({ pos: c.pos.clone().setY(0.6), count: 18, colors: ['#8d6e3f', '#5d4325', '#a1887f'], speed: 5, up: 3, life: 1.1, size: 0.16, gravity: 14 });
     const table = c.military
       ? [['weapon:rocket', 10], ['weapon:smg', 12], ['weapon:shotgun', 8], ['c4', 18], ['tnt', 14], ['armor', 18], ['ammo', 20], ['grenade', 14], ['gear:military', 14], ['flashlight', 6]]
-      : [['ammo', 30], ['grenade', 20], ['tnt', 12], ['c4', 10], ['armor', 12], ['medkit', 14], ['gear:any', 18], ['flashlight', 7]];
+      : [['ammo', 30], ['grenade', 20], ['tnt', 12], ['c4', 10], ['armor', 12], ['medkit', 14], ['gear:any', 18], ['flashlight', 7], ['part', 16]];
     const loot = c.loot || pickWeighted(table);
     if (loot.startsWith('gear:')) {
       this.spawnGear(c.pos.x, c.pos.z, loot === 'gear:military' ? pickWeighted([['helmet', 3], ['military', 2], ['armyPants', 2], ['armyBoots', 2], ['headlamp', 1]]) : null);
+    } else if (loot === 'part') {
+      this.spawnPart(c.pos.x, c.pos.z);
     } else if (loot === 'flashlight') {
       this.pickups.spawn('flashlight', c.pos.x, c.pos.z, { level: Math.min(3, Math.max(2, this.inventory.flashLevel + 1)) });
     } else if (loot.startsWith('weapon:')) {
@@ -711,6 +758,10 @@ export class Game {
         this.applyGear();
         break;
       }
+      case 'part':
+        if (!inv.addPart(pk.part)) return this.hud.toast('Daha fazla parça taşıyamazsın');
+        this.hud.toast(`${PARTS[pk.part].name} alındı — hasarlı bir aracı tamir et`);
+        break;
       case 'flashlight': {
         if (pk.level <= inv.flashLevel) return this.hud.toast('Senin fenerin daha iyi');
         inv.flashLevel = pk.level;
@@ -740,6 +791,9 @@ export class Game {
   updateInteraction(dt, s) {
     const p = this.player;
     this.prompt = null;
+    // Tamir ancak bu karede de sürdürülürse devam eder
+    const repair = this.repair;
+    this.repair = null;
     // Elde eşya varken: E bırakır, ateş fırlatır
     if (this.props.held) {
       const fire = this.input.lastDevice === 'pad' ? 'RT' : this.input.lastDevice === 'touch' ? 'ATEŞ' : 'Sol tık';
@@ -788,6 +842,11 @@ export class Game {
       return;
     }
     const veh = this.vehicles.nearest(p.pos);
+    const part = veh ? choosePart(this.inventory.parts, veh.health) : null;
+    if (part) {
+      this.updateRepair(dt, s, veh, part, repair);
+      return;
+    }
     if (veh) {
       this.prompt = { text: this.vehicles.enterLabel(veh) };
       if (s.interactPressed) this.vehicles.enter(veh);
@@ -813,6 +872,34 @@ export class Game {
     if (blocked) this.prompt = { text: this.blockReason(blocked) };
   }
 
+  // Hasarlı araç ve çantada parça varken: E'ye dokun = bin, basılı tut = parçayı tak
+  updateRepair(dt, s, veh, part, prev) {
+    const TAP = 0.25;
+    let r = prev && prev.veh === veh ? prev : null;
+    if (s.interactPressed) r = { veh, t: 0 };
+    if (r && !s.interact) {
+      if (r.t < TAP) {
+        this.vehicles.enter(veh);
+        return;
+      }
+      r = null;
+    }
+    this.prompt = {
+      text: `${this.vehicles.enterLabel(veh)} · Basılı tut: ${PARTS[part].name} tak (+%${Math.round(PARTS[part].repair * 100)})`,
+      progress: r ? Math.max(0, r.t - TAP) / REPAIR_TIME : 0,
+    };
+    if (!r) return;
+    r.t += dt;
+    if (r.t >= TAP + REPAIR_TIME) {
+      this.inventory.usePart(part);
+      this.vehicles.repair(veh, part);
+      this.hud.toast(`${PARTS[part].name} takıldı: ${veh.spec.name} %${Math.round(veh.health * 100)} sağlam`);
+      // Tuş basılı kalırsa sıradaki parça takılır
+      r.t = TAP;
+    }
+    this.repair = r;
+  }
+
   // Eşya alınamıyorsa nedeni, alınabiliyorsa null
   blockReason(pk) {
     const p = this.player;
@@ -822,6 +909,7 @@ export class Game {
       case 'meat': return this.mission && this.mission.meatFull ? 'Daha fazla et taşıyamazsın' : null;
       case 'flashlight': return pk.level <= inv.flashLevel ? 'Senin fenerin daha iyi' : null;
       case 'gear': return inv.gear.equipped[GEAR[pk.gear].slot] && inv.gear.bag.length >= BAG_MAX ? 'Çanta dolu' : null;
+      case 'part': return inv.partsFull ? 'Daha fazla parça taşıyamazsın' : null;
       case 'armor': return p.armor >= 100 ? 'Zırhın zaten dolu' : null;
       case 'medkit': return p.health >= 100 ? 'Canın zaten dolu' : null;
       case 'grenade':

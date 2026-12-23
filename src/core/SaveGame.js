@@ -1,5 +1,6 @@
 import { destroyPylon } from '../world/facility.js';
 import { GEAR, FLASH_LEVELS } from '../player/gear.js';
+import { PARTS } from '../vehicles/parts.js';
 
 // Bölüm içi kayıt: oyuncu, envanter, zombiler, araçlar, yerdeki eşyalar, kırılan nesneler ve görev durumu.
 // Tek kayıt yuvası; bölüm kazanılınca silinir.
@@ -99,7 +100,7 @@ export function captureSave(g) {
     })),
     pickups: g.pickups.list.map((pk) => ({
       type: pk.type, x: round(pk.pos.x), z: round(pk.pos.z), weapon: pk.weapon, ammo: pk.ammo, spot: pk.spot,
-      gear: pk.gear, level: pk.level, persist: pk.persist,
+      gear: pk.gear, level: pk.level, part: pk.part, persist: pk.persist,
     })),
     vehicles: g.vehicles.list.map((v) => ({
       x: round(v.state.x), y: round(v.state.y), z: round(v.state.z), yaw: round(v.state.yaw),
@@ -156,9 +157,11 @@ export function applySave(g, d) {
     if (pk.spot !== undefined) data.spot = pk.spot;
     if (pk.gear !== undefined) data.gear = pk.gear;
     if (pk.level !== undefined) data.level = pk.level;
+    if (pk.part !== undefined) data.part = pk.part;
     if (pk.persist) data.persist = true;
     if (pk.type === 'gear' && !GEAR[pk.gear]) continue;
     if (pk.type === 'flashlight' && !FLASH_LEVELS[pk.level]) continue;
+    if (pk.type === 'part' && !PARTS[pk.part]) continue;
     g.pickups.spawn(pk.type, pk.x, pk.z, data);
   }
 
