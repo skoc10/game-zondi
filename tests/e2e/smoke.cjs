@@ -133,6 +133,19 @@ function check(name, ok, info = '') {
     const j0 = jeep.pos.clone();
     run(2, { moveY: 1 });
     out.jeepDrives = jeep.pos.distanceTo(j0) > 5;
+    // Hasarlı araç yavaş gider; parça takılınca hızlanır
+    g.vehicles.exit(true); clearZombies();
+    const fixV = g.vehicles.spawn('jeep', -40, 140, 0);
+    const topSpeed = () => { fixV.state.x = -40; fixV.state.z = 140; fixV.state.speed = 0; let m = 0; g.vehicles.enter(fixV); for (let i = 0; i < 45; i++) { g.tick(1 / 30, S({ moveY: 1 })); m = Math.max(m, fixV.state.speed); } g.vehicles.exit(true); return m; };
+    fixV.hp = fixV.spec.hp * 0.3;
+    const slow = topSpeed();
+    fixV.hp = fixV.spec.hp * 0.3;
+    g.inventory.addPart('engine');
+    for (const pk of [...g.pickups.list]) if (Math.hypot(pk.pos.x - g.player.pos.x, pk.pos.z - g.player.pos.z) < 5) g.pickups.remove(pk);
+    g.tick(1 / 30, S({ interactPressed: true, interact: true }));
+    run(2.4, { interact: true });
+    out.repaired = fixV.health > 0.99 && g.inventory.parts.engine === 0 && !g.player.vehicle;
+    out.damageSlows = slow < topSpeed() * 0.8;
     // ---- 2. bölüm ----
     start('level-2'); clearZombies();
     const m2 = g.mission;
@@ -197,6 +210,8 @@ function check(name, ok, info = '') {
   check('eşya kaldırılır', r.carry);
   check('fırlatılan eşya zombiye çarpar ve yere yerleşir', r.throwHits);
   check('cip sürülür', r.jeepDrives);
+  check('hasarlı araç yavaş gider', r.damageSlows);
+  check('E basılı tutunca parça takılır, araca binilmez', r.repaired);
   check('2. bölüm: 3 çocuk takip eder', r.kidsFollow === 3, r.kidsFollow);
   check('3. bölüm: boss ölünce kapı açılır', r.reactorOpen);
   check('4. bölüm başlar', r.launchStage === 'reach', r.launchStage);

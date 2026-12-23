@@ -1,5 +1,6 @@
 import { WEAPONS, SLOTS, THROWABLES } from '../weapons/weaponData.js';
 import { glyph } from '../core/Gamepad.js';
+import { speedFactor } from '../vehicles/parts.js';
 import { angleDiff, formatTime } from '../core/math.js';
 import { GAS_REQUIRED } from '../world/World.js';
 
@@ -279,6 +280,8 @@ export class HUD {
     }
     if (v.typeKey === 'tank') extra = v.cooldown > 0 ? 'Top: dolduruluyor...' : 'Top: HAZIR';
     if (v.typeKey === 'heli' || v.typeKey === 'plane') extra += v.cooldown2 > 0 ? ' · Bomba: ...' : ' · Bomba: hazır';
+    const k = speedFactor(v.health, v.isAir);
+    if (k < 0.95) extra += `${extra ? ' · ' : ''}HASARLI: hız %${Math.round(k * 100)}`;
     if (st.fuel <= 0) extra = 'YAKIT BİTTİ — pompaya git';
     this.set('vx', this.el.vExtra, 'textContent', extra);
     const pad = dev === 'pad';

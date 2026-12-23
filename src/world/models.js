@@ -275,6 +275,37 @@ export function gearModel(id) {
   }));
 }
 
+// Araç tamir parçaları
+export function vehiclePartModel(id) {
+  return wrap(voxelMesh((v) => {
+    switch (id) {
+      case 'tire':
+        v.add(0.14, 0.28, 0.44, 0, 0, 0, '#1c1c1c');
+        v.add(0.14, 0.44, 0.28, 0, 0, 0, '#1c1c1c');
+        v.add(0.16, 0.2, 0.2, 0, 0, 0, '#b0bec5');
+        v.add(0.18, 0.07, 0.07, 0, 0, 0, '#546e7a');
+        break;
+      case 'battery':
+        v.add(0.36, 0.22, 0.22, 0, 0, 0, '#263238');
+        v.add(0.38, 0.05, 0.24, 0, 0.12, 0, '#43a047');
+        v.add(0.06, 0.06, 0.06, -0.12, 0.17, 0, '#e53935');
+        v.add(0.06, 0.06, 0.06, 0.12, 0.17, 0, '#eceff1');
+        break;
+      case 'engine':
+        v.add(0.32, 0.24, 0.42, 0, 0, 0, '#78909c');
+        v.add(0.12, 0.12, 0.36, -0.13, 0.16, 0, '#ff7043');
+        v.add(0.12, 0.12, 0.36, 0.13, 0.16, 0, '#ff7043');
+        v.add(0.2, 0.2, 0.06, 0, 0, -0.24, '#263238');
+        v.add(0.38, 0.06, 0.06, 0, -0.08, 0.1, '#455a64');
+        break;
+      default:
+        v.add(0.46, 0.05, 0.34, 0, 0, 0, '#90a4ae');
+        v.add(0.46, 0.14, 0.05, 0, -0.05, -0.17, '#78909c');
+        for (const x of [-0.18, 0.18]) v.add(0.04, 0.02, 0.04, x, 0.035, 0.12, '#37474f');
+    }
+  }));
+}
+
 // Yerdeki fener (seviyeye göre büyür)
 export function flashlightItemModel(level = 2) {
   const s = level >= 3 ? 1.3 : 1;

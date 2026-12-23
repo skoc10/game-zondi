@@ -1,4 +1,5 @@
 import { WEAPONS, SLOTS, GUNS, ITEM_MAX } from '../weapons/weaponData.js';
+import { emptyParts, sanitizeParts, partCount, PARTS_MAX } from '../vehicles/parts.js';
 import { emptyGear, sanitizeGear, FLASH_LEVELS } from './gear.js';
 
 export class Inventory {
@@ -16,6 +17,8 @@ export class Inventory {
     // Giyilen ekipman ve çanta; fener seviyesi
     this.gear = emptyGear();
     this.flashLevel = 1;
+    // Araç tamir parçaları
+    this.parts = emptyParts();
   }
 
   // Bölümler arası taşıma
@@ -23,6 +26,7 @@ export class Inventory {
     return JSON.parse(JSON.stringify({
       owned: this.owned, mag: this.mag, reserve: this.reserve, counts: this.counts,
       throwKind: this.throwKind, active: this.active, gear: this.gear, flashLevel: this.flashLevel,
+      parts: this.parts,
     }));
   }
 
@@ -46,6 +50,7 @@ export class Inventory {
     if (data.throwKind === 'head' || data.throwKind === 'grenade') this.throwKind = data.throwKind;
     if (Number.isInteger(data.active)) this.active = data.active;
     this.gear = sanitizeGear(data.gear);
+    this.parts = sanitizeParts(data.parts);
     if (FLASH_LEVELS[data.flashLevel]) this.flashLevel = data.flashLevel;
     this.ensureValid();
   }
@@ -138,6 +143,22 @@ export class Inventory {
     const before = this.counts[kind];
     this.counts[kind] = Math.min(ITEM_MAX[kind], before + n);
     return this.counts[kind] - before;
+  }
+
+  get partsFull() {
+    return partCount(this.parts) >= PARTS_MAX;
+  }
+
+  addPart(id) {
+    if (this.partsFull) return false;
+    this.parts[id]++;
+    return true;
+  }
+
+  usePart(id) {
+    if (!this.parts[id]) return false;
+    this.parts[id]--;
+    return true;
   }
 
   useItem(kind) {
