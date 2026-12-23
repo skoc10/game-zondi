@@ -254,8 +254,19 @@ function check(name, ok, info = '') {
     g.inventory.select(10);
     run(1, { aim: true });
     out.fov = Math.round(g.camera.fov);
+    // L: silah öne düşer, E ile mermisiyle geri alınır
+    const ammo = g.inventory.mag.awm + g.inventory.reserve.awm;
+    g.player.pos.set(0, 0, 60);
+    run(0.1);
+    g.tick(1 / 30, S({ drop: true }));
+    const dropped = !g.inventory.owned.awm;
+    const pk = g.pickups.list.find((q) => q.weapon === 'awm');
+    g.player.pos.set(pk.pos.x, 0, pk.pos.z);
+    g.tick(1 / 30, S({ interactPressed: true }));
+    out.drop = dropped && g.inventory.owned.awm && g.inventory.mag.awm + g.inventory.reserve.awm === ammo;
     return out;
   });
+  check('L ile silah bırakılır, E ile geri alınır', n.drop);
   check('4. bölüm: birlik', n[6] === 'SquadMission:3', n[6]);
   check('5. bölüm: yeraltı laboratuvarı', n[7] === 'UndergroundMission:3', n[7]);
   check('8. bölüm: Ay yüzeyi', n[8] === 'MoonMission:2', n[8]);

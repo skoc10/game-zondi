@@ -96,6 +96,7 @@ Dokunmatik ekranda kontroller kendiliğinden açılır. Oyun yatay oynanır; dok
 | Şarjör | R | B / ○ |
 | Fener | F | Y / △ |
 | Eşya seç | 1–9 ve 0, tekerlek, Q (1: levye, bıçak, balta · 0: sniper, AWM) | RB / LB |
+| Eldeki silahı yere bırak (E ile geri alınır) | L | Envanterde "Bırak" |
 | C4 patlat | G (C4 eldeyken sağ tık) | D-pad ▲ |
 | Duraklat | Esc, P | Start / Options |
 | Kaydet | K | Back / View · Share / Create |

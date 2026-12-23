@@ -6,6 +6,7 @@ import { World, GAS_SPOTS, CAR_POS, GAS_REQUIRED } from '../world/World.js';
 import { destroyPylon } from '../world/facility.js';
 import { SpaceWorld, StaticLighting } from '../world/spaceStation.js';
 import { Demolition } from '../world/demolish.js';
+import { applySkin } from '../weapons/skins.js';
 import { SkinShop } from '../ui/SkinShop.js';
 import { starterWeapons } from '../levels/loadouts.js';
 import { LabWorld } from '../world/undergroundLab.js';
@@ -693,6 +694,12 @@ export class Game {
         return `<div class="inv-bag-item"><div class="menu-item btn inv-row" data-action="gear-eq-${i}"><i style="background:${g.color}"></i><b>${esc(g.name)}</b><small>${SLOT_NAMES[g.slot]} · ${esc(g.desc)}</small><em>Giy</em></div><div class="menu-item btn inv-drop" data-action="gear-drop-${i}">Bırak</div></div>`;
       }).join('')
       : '<p class="sub small">Çanta boş. Yerde, sandıklarda ve zombilerin üstünde kıyafet bulabilirsin.</p>';
+    document.getElementById('inv-weapons').innerHTML = [...SLOTS.filter((id) => id in inv.owned && inv.owned[id]), ...Object.keys(inv.counts).filter((id) => inv.counts[id] > 0)].map((id) => {
+      const count = id in inv.counts ? ` × ${inv.counts[id]}` : '';
+      const ammo = id in inv.mag ? `${inv.mag[id] + inv.reserve[id]} mermi` : '';
+      const drop = inv.canDrop(id) ? `<div class="menu-item btn inv-drop" data-action="gear-wdrop-${id}">Bırak</div>` : '';
+      return `<div class="inv-bag-item"><div class="inv-row"><b>${(THROWABLES[id] || WEAPONS[id]).name}${count}</b><small>${ammo}</small></div>${drop}</div>`;
+    }).join('');
     document.getElementById('inv-parts-title').textContent = `Araba parçaları (${partCount(inv.parts)}/${PARTS_MAX})`;
     document.getElementById('inv-parts').innerHTML = PART_IDS.filter((id) => inv.parts[id] > 0).map((id) => {
       const q = PARTS[id];
@@ -726,6 +733,9 @@ export class Game {
         const f = this.player.forward();
         this.spawnPart(p.x + f.x * 1.2, p.z + f.z * 1.2, id, true);
       }
+    } else if (action.startsWith('gear-wdrop-')) {
+      const id = action.slice(11);
+      if (inv.canDrop(id)) this.dropItem(id);
     } else if (action.startsWith('gear-drop-')) {
       const r = dropFromBag(inv.gear, parseInt(action.slice(10), 10));
       inv.gear = r.gear;
@@ -738,6 +748,29 @@ export class Game {
     this.applyGear();
     this.renderInventory();
     this.menu.setFocus(this.menu.focus);
+  }
+
+  // L tuşu ya da envanterdeki "Bırak": eşya öne düşer, E ile geri alınır
+  dropItem(id) {
+    const name = (THROWABLES[id] || WEAPONS[id]).name;
+    const active = this.inventory.activeId;
+    const item = this.inventory.drop(id);
+    if (!item) {
+      this.hud.toast(`${name} hep yanında kalır, bırakılamaz`);
+      return;
+    }
+    if (this.inventory.activeId !== active) this.weapons.onSwitch();
+    const p = this.player.pos;
+    const yaw = this.player.yaw;
+    // Önü kapalıysa daha yakına
+    const d = [2.5, 1.8, 1.1, 0].find((r) => !r || !this.collision.blockedAt(p.x - Math.sin(yaw) * r, p.z - Math.cos(yaw) * r, 0.3, 1));
+    const { type, ...data } = item;
+    const pk = this.pickups.spawn(type, p.x - Math.sin(yaw) * d, p.z - Math.cos(yaw) * d, { ...data, persist: true });
+    pk.pos.y = this.collision.groundHeight(pk.pos.x, pk.pos.z, 0.2, p.y + 0.3, 0.5);
+    pk.mesh.position.y = pk.pos.y;
+    if (type === 'weapon') applySkin(pk.model, id);
+    this.audio.play('throw');
+    this.hud.toast(`${name} yere bırakıldı`);
   }
 
   breakCrate(c) {
@@ -1162,6 +1195,7 @@ export class Game {
       this.hud.banner('ŞAFAK SÖKTÜ', 3);
     }
     if (s.save) this.saveGame();
+    if (s.drop && this.player.alive && !this.player.vehicle && !this.props.held && !this.watch.open) this.dropItem(this.weapons.currentModelId());
     if (s.inventory) {
       this.watch.close();
       this.openInventory();
