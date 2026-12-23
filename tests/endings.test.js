@@ -7,14 +7,14 @@ function memoryStorage() {
 }
 
 describe('sonlar', () => {
-  it('dört kaçış yolu ve üç büyük final var, hepsinin başlığı ve metni dolu', () => {
+  it('dört kaçış yolu, üç istasyon finali ve Ay sonu var, hepsinin başlığı ve metni dolu', () => {
     expect(ESCAPE_KINDS).toEqual(['car', 'heli', 'plane', 'boat']);
-    expect(ALL_ENDINGS).toHaveLength(7);
+    expect(ALL_ENDINGS).toHaveLength(8);
     for (const id of ALL_ENDINGS) {
       expect(ENDINGS[id].title.length).toBeGreaterThan(3);
       expect(ENDINGS[id].sub.length).toBeGreaterThan(10);
     }
-    expect(new Set(ALL_ENDINGS.map((id) => ENDINGS[id].title)).size).toBe(7);
+    expect(new Set(ALL_ENDINGS.map((id) => ENDINGS[id].title)).size).toBe(8);
   });
 
   it('bulunan sonlar bir kez sayılır, bilinmeyen son yok sayılır', () => {

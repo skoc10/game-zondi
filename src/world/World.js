@@ -3,6 +3,7 @@ import { boxFromBase } from '../core/Collision.js';
 import { mulberry32 } from '../core/math.js';
 import { box, mat, glowMat, part, BOX_GEO } from './materials.js';
 import { buildFacility } from './facility.js';
+import { buildSecretLabs } from './secretLabs.js';
 import { buildLaunchSite } from './launchSite.js';
 import { buildSurvival, buildLakeDock } from './survival.js';
 import { bigHouse } from './houses.js';
@@ -88,11 +89,13 @@ export class World {
     buildVillage(this);
     buildBarricade(this);
     if (this.level === 2) buildHideoutBarricades(this);
-    // Güvenli kamp 2–4. bölümlerde kurulu (hayatta kalma modunda yok)
-    if (this.level >= 2 && this.level <= 4) buildSafeCamp(this);
+    // Güvenli kamp hayatta kalma modunda ve 1. bölümde yok
+    if ([2, 3, 4, 6].includes(this.level)) buildSafeCamp(this);
     buildMilitaryBase(this);
     buildRunway(this);
-    buildFacility(this);
+    // Tesis 3. bölümün sonunda patladı; birlik bölümünde gizli laboratuvarlar var
+    if (this.level === 6) buildSecretLabs(this);
+    else buildFacility(this);
     buildLaunchSite(this);
     this.buildBarrels();
     this.buildCrates();

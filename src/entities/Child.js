@@ -28,7 +28,7 @@ export class Child {
     this.stuck = 0;
     this.sideSign = 1;
     this.lastPos = this.pos.clone();
-    this.buildMesh();
+    this.buildMesh(opts);
   }
 
   buildMesh() {

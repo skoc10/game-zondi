@@ -11,7 +11,7 @@ describe('rastgele harita yerleşimi', () => {
 
   it('her tohumda bölgeler çakışmaz ve harita içinde kalır', () => {
     for (let seed = 1; seed <= 40; seed++) {
-      const l = generateLayout(seed * 7919, seed % 2 ? 1 : 5);
+      const l = generateLayout(seed * 7919, [1, 5, 6][seed % 3]);
       const rects = Object.values(l.rects);
       for (const r of rects) {
         expect(r[0]).toBeGreaterThanOrEqual(-215);
@@ -34,6 +34,13 @@ describe('rastgele harita yerleşimi', () => {
     expect(generateLayout(5, 5).rects.lake).toBeDefined();
   });
 
+  it('gizli laboratuvarlar yalnız 6. sahnede var, yanan tesis yok', () => {
+    const l = generateLayout(5, 6);
+    expect(Object.keys(l.rects).filter((k) => k.startsWith('lab'))).toHaveLength(3);
+    expect(l.rects.facility).toBeUndefined();
+    expect(generateLayout(5, 3).rects.lab1).toBeUndefined();
+  });
+
   it('noktalar bölgeleriyle birlikte taşınır, bölge dışı noktalar kalır', () => {
     const l = generateLayout(99, 1);
     setLayout(l);
@@ -46,7 +53,7 @@ describe('rastgele harita yerleşimi', () => {
   it('yol ağı tüm bölgeleri bağlar', () => {
     setLayout(generateLayout(555, 1));
     const segs = roadPlan();
-    const sites = SITES.filter((s) => !s.levels).length;
+    const sites = SITES.filter((s) => !s.levels || s.levels.includes(1)).length;
     // Her bölge için iki parçalı L yol + köy caddesi
     expect(segs.length).toBeGreaterThanOrEqual(sites - 1);
     for (const [x1, z1, x2, z2] of segs) expect(x1 === x2 || z1 === z2).toBe(true);

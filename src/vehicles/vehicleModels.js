@@ -65,6 +65,32 @@ export function pickupModel() {
   return { group: g, wheels };
 }
 
+export function roverModel() {
+  const g = new THREE.Group();
+  const wheels = [];
+  const white = '#eceff1';
+  part(g, 1.7, 0.16, 3.8, 0, 0.8, 0, '#78909c');
+  part(g, 1.8, 0.3, 0.9, 0, 0.98, -1.4, white);
+  part(g, 1.8, 0.5, 0.8, 0, 1.05, 1.5, '#fbc02d');
+  for (const x of [-0.5, 0.5]) {
+    part(g, 0.55, 0.12, 0.6, x, 1.0, 0.1, '#ef6c00');
+    part(g, 0.55, 0.6, 0.12, x, 1.3, 0.42, '#ef6c00');
+  }
+  part(g, 0.1, 0.5, 0.1, 0, 1.25, -0.75, '#455a64');
+  part(g, 0.5, 0.3, 0.06, 0, 1.5, -0.78, glowMat('#4fc3f7', 0.8));
+  // Çanak anten ve güneş paneli
+  part(g, 0.06, 1.3, 0.06, 0.75, 1.9, 1.5, '#cfd8dc');
+  part(g, 0.8, 0.8, 0.08, 0.75, 2.6, 1.46, white).rotation.x = -0.5;
+  part(g, 1.1, 0.06, 0.7, -0.3, 1.36, 1.5, '#1565c0');
+  for (const [x, z] of [[-1.1, -1.45], [1.1, -1.45], [-1.1, 1.45], [1.1, 1.45]]) {
+    wheel(g, x, 0.5, z, 0.5, 0.36, wheels);
+    part(g, 0.4, 0.06, 1.1, x, 1.06, z, white);
+  }
+  part(g, 0.3, 0.2, 0.06, -0.65, 1.0, -1.88, headlight());
+  part(g, 0.3, 0.2, 0.06, 0.65, 1.0, -1.88, headlight());
+  return { group: g, wheels };
+}
+
 // 1. bölümdeki mavi araba: artık sürülebilir
 export function sedanModel() {
   const g = new THREE.Group();
@@ -164,6 +190,7 @@ export const VEHICLE_MODELS = {
   motorcycle: motorcycleModel,
   jeep: jeepModel,
   pickup: pickupModel,
+  rover: roverModel,
   sedan: sedanModel,
   tank: tankModel,
   heli: heliModel,

@@ -20,14 +20,29 @@ export const STATION = {
 
 // Sabit ışıklandırma: gece-gündüz yok, aynı arayüz
 export class StaticLighting {
-  constructor(scene) {
+  // opts: gök/yer ışığı, sis ve süre etiketi; night > 0 ise fener işe yarar
+  constructor(scene, opts = {}) {
+    const o = { sky: '#cfd8ff', ground: '#2a2440', power: 1.1, back: '#000005', near: 80, far: 420, label: 'Yörüngede', icon: '✦', night: 0, ...opts };
     this.scene = scene;
     this.time = 0;
-    this.night = 0;
-    this.hemi = new THREE.HemisphereLight('#cfd8ff', '#2a2440', 1.1);
+    this.night = o.night;
+    this.label = o.label;
+    this.icon = o.icon;
+    this.hemi = new THREE.HemisphereLight(o.sky, o.ground, o.power);
     scene.add(this.hemi);
-    scene.background = new THREE.Color('#000005');
-    scene.fog = new THREE.Fog('#000005', 80, 420);
+    scene.background = new THREE.Color(o.back);
+    scene.fog = new THREE.Fog(o.back, o.near, o.far);
+    if (o.sun) {
+      // Ay'da sert güneş ışığı; gölge oyuncunun çevresinde
+      this.sun = new THREE.DirectionalLight(o.sun, 2.6);
+      this.sun.castShadow = true;
+      this.sun.shadow.mapSize.set(2048, 2048);
+      const sc = this.sun.shadow.camera;
+      sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 1; sc.far = 160;
+      this.sun.shadow.bias = -0.0008;
+      this.sun.shadow.normalBias = 0.03;
+      scene.add(this.sun, this.sun.target);
+    }
   }
 
   get isNight() {
@@ -40,28 +55,45 @@ export class StaticLighting {
 
   // Saat yerine yörüngede geçen süre
   phaseInfo() {
-    return { label: 'Yörüngede', remaining: this.time, icon: '✦' };
+    return { label: this.label, remaining: this.time, icon: this.icon };
   }
 
   reset() {}
 
-  update(dt) {
+  update(dt, pos) {
     this.time += dt;
+    if (this.sun && pos) {
+      this.sun.position.set(pos.x + 45, 55, pos.z + 30);
+      this.sun.target.position.set(pos.x, 0, pos.z);
+    }
   }
 }
 
+// Odalar -Z yönünde koridorlarla dizilir. Yeraltı laboratuvarı ve Ay mağarası da
+// aynı kurucuyu kendi planı ve renkleriyle kullanır.
 export class SpaceWorld extends World {
+  get plan() {
+    return STATION;
+  }
+
+  // Yüzey renkleri; window: yan duvarlarda pencere var mı
+  get theme() {
+    return {
+      wall: '#8a93a5', floor: '#4b5263', line: '#3a4050', roof: '#6b7385', strip: '#b3e5fc', light: '#cfe8ff',
+      hallFloor: '#454b5a', hallWall: '#7d8698', hallGlow: '#00e5ff', field: '#00e5ff', window: true,
+    };
+  }
+
   build() {
-    this.level = 4;
     this.car = null;
     this.forceFields = [];
     this.buildSky();
-    for (const r of STATION.rooms) this.room(r);
-    STATION.halls.forEach(([z1, z2]) => this.hall(z1, z2));
+    for (const r of this.plan.rooms) this.room(r);
     // Odalar arası enerji kalkanlı kapılar (oda temizlenince açılır)
-    this.forceField(-40);
-    this.forceField(-80);
-    this.forceField(-124);
+    for (const [z1, z2] of this.plan.halls) {
+      this.hall(z1, z2);
+      this.forceField(z2);
+    }
     this.decorate();
   }
 
@@ -96,31 +128,32 @@ export class SpaceWorld extends World {
   room(r) {
     const { x, z, w, d, h } = r;
     const t = 0.5;
-    const metal = '#8a93a5';
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat('#4b5263'));
+    const T = this.theme;
+    const metal = T.wall;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(T.floor));
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(x, 0.01, z);
     floor.receiveShadow = true;
     this.root.add(floor);
     // Zemin çizgileri
     for (let i = -w / 2 + 2; i < w / 2; i += 4) {
-      const l = new THREE.Mesh(new THREE.PlaneGeometry(0.08, d), mat('#3a4050'));
+      const l = new THREE.Mesh(new THREE.PlaneGeometry(0.08, d), mat(T.line));
       l.rotation.x = -Math.PI / 2;
       l.position.set(x + i, 0.02, z);
       this.root.add(l);
     }
-    this.block(x, h, z, w + t, 0.4, d + t, '#6b7385');
+    this.block(x, h, z, w + t, 0.4, d + t, T.roof);
     // Tavan ışık şeritleri
     for (let i = -d / 2 + 3; i < d / 2; i += 5) {
-      const strip = box(w * 0.6, 0.08, 0.3, glowMat('#b3e5fc', 1.6));
+      const strip = box(w * 0.6, 0.08, 0.3, glowMat(T.strip, 1.6));
       strip.position.set(x, h - 0.05, z + i);
       strip.castShadow = false;
       this.root.add(strip);
     }
-    const gap = STATION.hallW;
+    const gap = this.plan.hallW;
     // Kuzey (-z) ve güney (+z) duvarları, ortada kapı (ilk odanın güneyi kapalı, son odanın kuzeyi kapalı)
-    const first = r.key === 'dock';
-    const last = r.key === 'core';
+    const first = r === this.plan.rooms[0];
+    const last = r === this.plan.rooms[this.plan.rooms.length - 1];
     for (const [wz, open] of [[z - d / 2, !last], [z + d / 2, !first]]) {
       if (open) {
         const seg = (w - gap) / 2;
@@ -133,6 +166,10 @@ export class SpaceWorld extends World {
     }
     // Doğu ve batı duvarları: pencereli (dışarıda Dünya)
     for (const wx of [x - w / 2, x + w / 2]) {
+      if (!T.window) {
+        this.block(wx, 0, z, t, h, d, metal);
+        continue;
+      }
       const winD = Math.min(8, d - 6);
       const seg = (d - winD) / 2;
       this.block(wx, 0, z - winD / 2 - seg / 2, t, h, seg, metal);
@@ -144,25 +181,26 @@ export class SpaceWorld extends World {
       this.root.add(glass);
       this.collision.add(boxFromBase(wx, 1.2, z, t, 3, winD, { kind: 'static' }));
     }
-    const light = new THREE.PointLight('#cfe8ff', 30, Math.max(w, d) * 1.2, 1.4);
+    const light = new THREE.PointLight(T.light, 30, Math.max(w, d) * 1.2, 1.4);
     light.position.set(x, h - 1, z);
     this.root.add(light);
   }
 
   hall(z1, z2) {
-    const w = STATION.hallW;
+    const T = this.theme;
+    const w = this.plan.hallW;
     const len = Math.abs(z2 - z1);
     const cz = (z1 + z2) / 2;
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, len), mat('#454b5a'));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, len), mat(T.hallFloor));
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, 0.01, cz);
     this.root.add(floor);
-    this.block(-w / 2 - 0.25, 0, cz, 0.5, 4, len, '#7d8698');
-    this.block(w / 2 + 0.25, 0, cz, 0.5, 4, len, '#7d8698');
-    this.block(0, 4, cz, w + 1, 0.4, len, '#6b7385');
+    this.block(-w / 2 - 0.25, 0, cz, 0.5, 4, len, T.hallWall);
+    this.block(w / 2 + 0.25, 0, cz, 0.5, 4, len, T.hallWall);
+    this.block(0, 4, cz, w + 1, 0.4, len, T.roof);
     for (let z = Math.max(z1, z2) - 2; z > Math.min(z1, z2); z -= 4) {
       for (const sx of [-1, 1]) {
-        const l = box(0.1, 0.12, 1.4, glowMat('#00e5ff', 1.5));
+        const l = box(0.1, 0.12, 1.4, glowMat(T.hallGlow, 1.5));
         l.position.set(sx * (w / 2 - 0.05), 0.3, z);
         l.castShadow = false;
         this.root.add(l);
@@ -171,8 +209,8 @@ export class SpaceWorld extends World {
   }
 
   forceField(z) {
-    const w = STATION.hallW;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 3.6, 0.2), new THREE.MeshBasicMaterial({ color: '#00e5ff', transparent: true, opacity: 0.35, depthWrite: false }));
+    const w = this.plan.hallW;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 3.6, 0.2), new THREE.MeshBasicMaterial({ color: this.theme.field, transparent: true, opacity: 0.35, depthWrite: false }));
     m.position.set(0, 1.8, z);
     this.root.add(m);
     const ff = { mesh: m, z, open: false };

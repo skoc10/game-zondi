@@ -7,7 +7,11 @@ import { mulberry32 } from '../core/math.js';
 // Özgün dikdörtgenler [minX, minZ, maxX, maxZ] ve yolun bağlandığı kapı noktası
 export const SITES = [
   { id: 'runway', rect: [56, -96, 222, -64], door: [56, -80] },
-  { id: 'facility', rect: [96, 92, 208, 194], door: [100, 120] },
+  { id: 'facility', rect: [96, 92, 208, 194], door: [100, 120], levels: [1, 2, 3, 4, 5] },
+  // Tesis patladıktan sonraki bölümde gizli DNA laboratuvarları
+  { id: 'lab1', rect: [98, 96, 126, 120], door: [98, 108], levels: [6] },
+  { id: 'lab2', rect: [160, 100, 188, 124], door: [160, 112], levels: [6] },
+  { id: 'lab3', rect: [130, 160, 158, 184], door: [130, 172], levels: [6] },
   { id: 'launch', rect: [-208, -208, -94, -126], door: [-96, -150] },
   { id: 'base', rect: [99, -201, 201, -99], door: [101, -150] },
   { id: 'village', rect: [-200, -38, -100, 48], door: [-100, 20], street: [[-100, 20], [-196, 20]] },

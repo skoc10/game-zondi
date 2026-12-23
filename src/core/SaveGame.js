@@ -139,7 +139,7 @@ export function applySave(g, d) {
   for (const i of ws.crates || []) if (w.crates[i]) w.removeCrate(w.crates[i]);
   for (const i of ws.barricades || []) if (w.barricades[i] && w.barricades[i].alive) w.removeBarricade(w.barricades[i]);
   if (w.addCrystalPylon) {
-    // Uzayda kristaller görevle oluşur: sadece ayakta olanlar geri gelir
+    // Uzayda (ve özel sahnelerde) kristaller görevle oluşur: sadece ayakta olanlar geri gelir
     for (const s of ws.pylons || []) if (s.alive) w.addCrystalPylon(s.x, s.z).hp = s.hp;
   } else {
     (ws.pylons || []).forEach((s, i) => {

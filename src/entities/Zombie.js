@@ -392,7 +392,8 @@ export class ZombieManager {
     const hadHelmet = z.helmet > 0;
     const hadArmor = z.armor > 0;
     const r = damageZombie(z, amount, part === 'head' ? 'head' : cause === 'explosion' || cause === 'vehicle' ? 'blast' : 'body', z.type.headMult);
-    z.health = r.health;
+    // healthFloor: görev, bu canlının ölmesine izin vermez (kurtarılacak ahtapot)
+    z.health = Math.max(z.healthFloor || 0, r.health);
     z.armor = r.armor;
     z.helmet = r.helmet;
     this.notice(z);

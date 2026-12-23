@@ -5,6 +5,8 @@ import { CollisionWorld } from './Collision.js';
 import { World, GAS_SPOTS, CAR_POS, GAS_REQUIRED } from '../world/World.js';
 import { destroyPylon } from '../world/facility.js';
 import { SpaceWorld, StaticLighting } from '../world/spaceStation.js';
+import { LabWorld } from '../world/undergroundLab.js';
+import { MoonWorld, CaveWorld, MOON } from '../world/moon.js';
 import { LAUNCH } from '../world/launchSite.js';
 import { generateLayout, setLayout, shiftPoint } from '../world/layout.js';
 import { resetLayoutConstants, applyLayoutConstants } from '../world/applyLayout.js';
@@ -29,6 +31,10 @@ import { RescueMission } from '../levels/RescueMission.js';
 import { ReactorMission } from '../levels/ReactorMission.js';
 import { LaunchMission } from '../levels/LaunchMission.js';
 import { StationMission } from '../levels/StationMission.js';
+import { SquadMission } from '../levels/SquadMission.js';
+import { UndergroundMission } from '../levels/UndergroundMission.js';
+import { MoonMission } from '../levels/MoonMission.js';
+import { CaveMission } from '../levels/CaveMission.js';
 import { SurvivalMission } from '../levels/SurvivalMission.js';
 import { SURVIVAL_LEVEL, loadRecord, formatSurvival } from '../levels/survivalLogic.js';
 import { QUEST_ITEMS } from '../entities/questItems.js';
@@ -42,6 +48,14 @@ import { chapterOf, chapterByAction, nextChapter } from '../levels/story.js';
 import { applyLoadout } from '../levels/loadouts.js';
 import { loadSave, writeSave, clearSave, saveMatches, saveBlockReason, captureSave, applySave } from './SaveGame.js';
 import { randInt, chance, pickWeighted, rand, formatTime } from './math.js';
+
+// Açık dünya dışındaki sahneler: kendi dünyası, ışığı ve görevi. Rastgele harita ve zombi doğurucu yoktur.
+const SPECIAL_SCENES = {
+  '4-space': { World: SpaceWorld, Mission: StationMission, light: {} },
+  7: { World: LabWorld, Mission: UndergroundMission, light: { sky: '#d9ffe0', ground: '#1c2a22', power: 0.75, back: '#050a07', near: 40, far: 200, label: 'Yerin altında', icon: '▼', night: 0.45 } },
+  8: { World: MoonWorld, Mission: MoonMission, light: { sky: '#dfe6ff', ground: '#565a66', power: 0.75, near: 140, far: 420, label: "Ay'da", icon: '☾', sun: '#fff8e7' }, vehicles: [['rover', MOON.rover.x, MOON.rover.z, 0]] },
+  9: { World: CaveWorld, Mission: CaveMission, light: { sky: '#cfd8ff', ground: '#2c2840', power: 0.9, back: '#07060d', near: 50, far: 220, label: 'Mağarada', icon: '☾', night: 0.4 } },
+};
 
 export class Game {
   constructor(canvas) {
@@ -115,7 +129,7 @@ export class Game {
     this.deadChild = null;
     this.level = level;
     this.sub = sub;
-    const space = level === 4 && sub === 'space';
+    const special = SPECIAL_SCENES[sub ? `${level}-${sub}` : level] || null;
     this.radio.clear();
     this.disposeScene();
     this.scene = new THREE.Scene();
@@ -123,12 +137,12 @@ export class Game {
     this.scene.add(this.camera);
     this.collision = new CollisionWorld();
     // Harita yerleşimi: özgün sabitlere dön, yeni yerleşimi kur, dünyayı kur ve sabitleri taşı
-    this.seed = space ? 0 : seed;
+    this.seed = special ? 0 : seed;
     resetLayoutConstants();
-    setLayout(space ? null : generateLayout(this.seed, level));
-    this.world = space ? new SpaceWorld(this.scene, this.collision, level) : new World(this.scene, this.collision, level, this.seed);
-    if (!space) applyLayoutConstants();
-    this.dayNight = space ? new StaticLighting(this.scene) : new DayNight(this.scene);
+    setLayout(special ? null : generateLayout(this.seed, level));
+    this.world = special ? new special.World(this.scene, this.collision, level) : new World(this.scene, this.collision, level, this.seed);
+    if (!special) applyLayoutConstants();
+    this.dayNight = special ? new StaticLighting(this.scene, special.light) : new DayNight(this.scene);
     this.particles = new Particles(this.scene);
     this.player = new Player(this.camera, this.collision, this.audio);
     this.pickups = new PickupManager(this.scene);
@@ -143,9 +157,10 @@ export class Game {
     const extra = {
       2: [['sedan', CAR_POS.x, CAR_POS.z, 0]],
       3: [['sedan', ...shiftPoint(7, 174), Math.PI / 2], ['jeep', ...shiftPoint(-6, 176), Math.PI / 2]],
+      6: [['jeep', ...shiftPoint(7, 174), Math.PI / 2], ['sedan', ...shiftPoint(-6, 176), Math.PI / 2]],
       4: [['jeep', LAUNCH.start.x + 4, LAUNCH.start.z + 4, Math.PI / 2]],
     }[level] || [];
-    this.vehicles = new VehicleManager(this, space ? [] : extra, !space);
+    this.vehicles = new VehicleManager(this, special ? special.vehicles || [] : extra, !special);
     // 1. bölümde helikopter ve uçağın deposu boş: ancak benzin bidonlarıyla dolar
     if (level === 1) {
       for (const v of this.vehicles.list) {
@@ -156,12 +171,12 @@ export class Game {
       }
     }
     // Haritadaki bazı araçlar hasarlı bulunur; parçayla tamir edilir
-    if (!space) for (const [i, hp] of Object.entries(DAMAGED_SPOTS)) this.vehicles.list[i].hp *= hp;
+    if (!special) for (const [i, hp] of Object.entries(DAMAGED_SPOTS)) this.vehicles.list[i].hp *= hp;
     this.repair = null;
     this.inventory.reset();
     if (level === 1) GAS_SPOTS.forEach((s, i) => this.pickups.spawn('gas', s.x, s.z, { spot: i }));
-    // Uzayda zombi doğurucu yok
-    if (space) this.spawner.disabled = true;
+    // Özel sahnelerde zombi doğurucu yok
+    if (special) this.spawner.disabled = true;
     else {
       this.spawner.populate();
       this.scatterGear();
@@ -182,7 +197,9 @@ export class Game {
     this.stats = { kills: 0, headshots: 0, explosionKills: 0, roadkills: 0, explosions: 0, time: 0 };
     if (level === 2) this.mission = new RescueMission(this);
     else if (level === 3) this.mission = new ReactorMission(this);
-    else if (level === 4) this.mission = space ? new StationMission(this) : new LaunchMission(this);
+    else if (special) this.mission = new special.Mission(this);
+    else if (level === 4) this.mission = new LaunchMission(this);
+    else if (level === 6) this.mission = new SquadMission(this);
     else if (level === SURVIVAL_LEVEL) this.mission = new SurvivalMission(this);
     if (this.weapons) this.resize();
   }

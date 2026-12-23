@@ -1,4 +1,4 @@
-// Oyunun sonları: 1. bölümde dört kaçış yolu, 4. bölümde üç büyük final.
+// Oyunun sonları: 1. bölümde dört kaçış yolu, istasyonda üç final, Ay'da hikâyenin sonu.
 // Bulunan sonlar tarayıcıda saklanır.
 export const ENDINGS = {
   car: { title: 'KAÇTIN! — YOL SONU', sub: 'Depo doldu, motor kükredi. Arabayla otoyola çıktın; dikiz aynasında yanan kasaba küçüldü.' },
@@ -7,6 +7,7 @@ export const ENDINGS = {
   boat: { title: 'KAÇTIN! — GÖL SONU', sub: 'Tekneyle gölün öbür ucundaki dereye süzüldün. Zombiler suya giremiyor; şimdilik güvendesin.' },
   victory: { title: 'DÜNYA KURTARILDI!', sub: 'Uzaylı Kraliçe yok edildi, istasyon kurtarıldı ve zombi salgını sona erdi.' },
   hero: { title: 'KAHRAMANCA SON', sub: 'İstasyonu Kraliçe ve ordusuyla birlikte havaya uçurdun. Kaçış kapsülü seni Dünya\'ya taşıdı; gökyüzünde yeni bir yıldız parladı.' },
+  moon: { title: 'AY DOSTLUĞU', sub: 'Son klon yenildi, Silikon Ahtapot özgür kaldı. Dünya da Ay da artık güvende; geceleri gökyüzünden sana el sallıyorlar.' },
   peace: { title: 'BARIŞ', sub: 'Teslim olan Kraliçe ile anlaştın. Uzaylılar zombi virüsünü geri çekti ve Dünya\'dan ayrıldı. İnsanlık yeniden ayağa kalkıyor.' },
 };
 
