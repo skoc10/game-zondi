@@ -452,6 +452,36 @@ export function awmModel() {
   }));
 }
 
+const SILENCER_LEN = 0.2;
+
+// Namluya takılan susturucu: arkası model kökünde, ucu -Z'de
+export function silencerModel(scale = 1) {
+  const g = wrap(voxelMesh((v) => {
+    v.add(0.062, 0.062, SILENCER_LEN, 0, 0, -SILENCER_LEN / 2, '#24262a');
+    for (const z of [-0.03, -0.07, -0.16]) v.add(0.066, 0.066, 0.01, 0, 0, z, '#3c4046');
+    v.add(0.03, 0.03, 0.006, 0, 0, -SILENCER_LEN - 0.002, '#050505');
+  }));
+  g.scale.set(scale, scale, 1);
+  return g;
+}
+
+// Silah modelinin namlu ucu: en öndeki (-Z) köşelerin ortası
+export function muzzleOf(model) {
+  const pos = model.children[0].geometry.attributes.position;
+  let min = Infinity;
+  for (let i = 0; i < pos.count; i++) min = Math.min(min, pos.getZ(i));
+  const lo = new THREE.Vector2(Infinity, Infinity);
+  const hi = new THREE.Vector2(-Infinity, -Infinity);
+  const p = new THREE.Vector2();
+  for (let i = 0; i < pos.count; i++) {
+    if (pos.getZ(i) > min + 0.01) continue;
+    p.set(pos.getX(i), pos.getY(i));
+    lo.min(p);
+    hi.max(p);
+  }
+  return new THREE.Vector3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, min);
+}
+
 export const WEAPON_MODELS = {
   knife: knifeModel,
   axe: axeModel,

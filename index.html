@@ -41,6 +41,8 @@
 
     <div id="radio" class="panel hidden"><div class="radio-head"><span class="radio-dot"></span>TELSİZ · <span id="radio-from"></span></div><div id="radio-text"></div></div>
 
+    <div id="stance">EĞİLDİN · zor görünürsün</div>
+
     <div id="prompt"><span id="prompt-key">E</span><span id="prompt-text"></span><div id="prompt-bar"></div></div>
 
     <div id="bottom-left" class="panel">
@@ -76,7 +78,7 @@
       <div class="menu-item btn" data-action="skins">SİLAH DESENLERİ</div>
       <div class="menu-item btn" data-action="controls">KONTROLLER</div>
       <div class="menu-item btn" data-action="settings">AYARLAR</div>
-      <p class="version">Sürüm 1.3 · Ay bölümleri · balta, sniper, AWM · silah desenleri</p>
+      <p class="version">Sürüm 1.4 · susturucu · birlik telsizi · eğilme · yeni fener</p>
       <p class="pad-status" id="pad-status">Oyun kolu: bağlı değil (bağlamak için koldaki bir tuşa bas)</p>
     </div>
   </div>
@@ -108,6 +110,8 @@
     </div>
     <div class="w-strap"></div>
   </div>
+
+  <div id="squad-radio"></div>
 
   <div id="menu-inventory" class="screen">
     <div class="menu-box wide inv-box">
@@ -198,8 +202,11 @@
           <tr><td>Ateş / Kullan</td><td>Sol tık</td><td>RT / R2</td></tr>
           <tr><td>Nişan (yakınlaştır)</td><td><span class="aim-key-label">Sağ tık</span> (basılı tut · Ayarlar'dan değişir)</td><td>LT / L2</td></tr>
           <tr><td>Al / Etkileşim</td><td>E</td><td>X / □</td></tr>
+          <tr><td>Eğil / kalk (sessiz ve zor görünür)</td><td>C</td><td>Dururken L3</td></tr>
+          <tr><td>Susturucu tak / çıkar</td><td>B</td><td>Envanterde</td></tr>
+          <tr><td>Telsiz: birliğe komut ver</td><td>M (1–8 komut · ← → kişi)</td><td>D-pad ▲ (kurulu C4 yokken)</td></tr>
           <tr><td>Şarjör</td><td>R</td><td>B / ○</td></tr>
-          <tr><td>Fener</td><td>F</td><td>Y / △</td></tr>
+          <tr><td>Fener (nişan alınca odaklanır)</td><td>F</td><td>Y / △</td></tr>
           <tr><td>Eşya seç</td><td>1–9 ve 0, tekerlek, Q (1: levye, bıçak, balta · 0: sniper, AWM)</td><td>RB / LB</td></tr>
           <tr><td>Eldeki silahı yere bırak</td><td>L</td><td>Envanterde "Bırak"</td></tr>
           <tr><td>C4 patlat</td><td>G (C4 eldeyken sağ tık)</td><td>D-pad ▲</td></tr>
@@ -223,6 +230,10 @@
           <tr><td>Uçak</td><td>W/S gaz, fare yönlendirir, sol tık bomba</td><td>RT/LT gaz, sol çubuk, RB bomba</td></tr>
         </table>
         <ul class="tips">
+          <li>Ateş sesi uzaktaki zombileri çeker. Susturucu takarsan (B) neredeyse hiçbiri duymaz ama mermi biraz zayıflar.</li>
+          <li>Eğilirsen (C) siperin arkasında kalırsın, zombiler seni daha zor fark eder.</li>
+          <li>Telsizle (M) birliğini A, B ve C bölgelerine gönder, sessiz kalmalarını ya da saldırmalarını söyle.</li>
+          <li>Gece nişan alınca fener odaklanır: yakındaki zombinin gözü kamaşır ve yavaşlar.</li>
           <li>Silahlı zombileri öldür, düşen silahı ve mermiyi al.</li>
           <li>Balta ağaçları, çitleri, eşyaları ve ev duvarlarını kırar: istediğin yerden kapı aç!</li>
           <li>Sniper ve AWM ile nişan alınca dürbün açılır. Dürbünsüz ateş edersen mermi saçılır.</li>

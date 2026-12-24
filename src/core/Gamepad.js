@@ -71,10 +71,10 @@ export function rumble(gp, strong, weak, ms) {
 
 // HUD'daki tuş ipuçları
 const GLYPHS = {
-  xbox: { interact: 'X', fire: 'RT', reload: 'B', jump: 'A', flashlight: 'Y', detonate: '▲ D-pad', pause: 'Start', save: 'Back', inventory: 'D-pad ▼', watch: 'R3', eat: 'D-pad ◄', drink: 'D-pad ►' },
-  ps: { interact: '□', fire: 'R2', reload: '○', jump: '✕', flashlight: '△', detonate: '▲ D-pad', pause: 'Options', save: 'Share', inventory: 'D-pad ▼', watch: 'R3', eat: 'D-pad ◄', drink: 'D-pad ►' },
-  touch: { interact: 'E', fire: 'ATEŞ', reload: 'R', jump: 'ZIPLA', flashlight: 'FENER', detonate: 'C4', pause: 'II', save: 'Menü', inventory: 'ÇANTA', watch: 'SAAT', eat: 'YE', drink: 'İÇ' },
-  kbm: { interact: 'E', fire: 'Sol Tık', reload: 'R', jump: 'Space', flashlight: 'F', detonate: 'G', pause: 'Esc', save: 'K', inventory: 'I', watch: 'T', eat: 'H', drink: 'J' },
+  xbox: { interact: 'X', fire: 'RT', reload: 'B', jump: 'A', flashlight: 'Y', detonate: '▲ D-pad', pause: 'Start', save: 'Back', inventory: 'D-pad ▼', watch: 'R3', eat: 'D-pad ◄', drink: 'D-pad ►', radio: 'D-pad ▲' },
+  ps: { interact: '□', fire: 'R2', reload: '○', jump: '✕', flashlight: '△', detonate: '▲ D-pad', pause: 'Options', save: 'Share', inventory: 'D-pad ▼', watch: 'R3', eat: 'D-pad ◄', drink: 'D-pad ►', radio: 'D-pad ▲' },
+  touch: { interact: 'E', fire: 'ATEŞ', reload: 'R', jump: 'ZIPLA', flashlight: 'FENER', detonate: 'C4', pause: 'II', save: 'Menü', inventory: 'ÇANTA', watch: 'SAAT', eat: 'YE', drink: 'İÇ', radio: 'TELSİZ' },
+  kbm: { interact: 'E', fire: 'Sol Tık', reload: 'R', jump: 'Space', flashlight: 'F', detonate: 'G', pause: 'Esc', save: 'K', inventory: 'I', watch: 'T', eat: 'H', drink: 'J', radio: 'M' },
 };
 
 export function glyph(action, device, ps = false) {

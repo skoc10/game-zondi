@@ -30,6 +30,7 @@ import { WEAPONS, SLOTS, DROP_AMMO, BOX_AMMO, THROWABLES, ITEM_MAX } from '../we
 import { HUD } from '../ui/HUD.js';
 import { Menu } from '../ui/Menu.js';
 import { Radio } from '../ui/Radio.js';
+import { RadioPanel } from '../ui/RadioPanel.js';
 import { Watch } from '../ui/Watch.js';
 import { RescueMission } from '../levels/RescueMission.js';
 import { ReactorMission } from '../levels/ReactorMission.js';
@@ -51,6 +52,7 @@ import { loadProgress, saveProgress, unlockLevel, isUnlocked } from './Progress.
 import { chapterOf, chapterByAction, nextChapter } from '../levels/story.js';
 import { applyLoadout } from '../levels/loadouts.js';
 import { loadSave, writeSave, clearSave, saveMatches, saveBlockReason, captureSave, applySave } from './SaveGame.js';
+import { canSilence } from '../weapons/noise.js';
 import { randInt, chance, pickWeighted, rand, formatTime } from './math.js';
 
 // Açık dünya dışındaki sahneler: kendi dünyası, ışığı ve görevi. Rastgele harita ve zombi doğurucu yoktur.
@@ -77,6 +79,7 @@ export class Game {
     this.menu = new Menu(this);
     this.radio = new Radio(this);
     this.watch = new Watch(this);
+    this.command = new RadioPanel(this);
     this.level = 1;
     this.state = 'menu';
     this.menuReturn = 'menu-main';
@@ -127,6 +130,7 @@ export class Game {
   // seed: rastgele haritanın tohumu (0 = özgün harita)
   buildScene(level = 1, sub = null, seed = this.newSeed()) {
     if (this.watch) this.watch.close();
+    if (this.command) this.command.reset();
     if (this.mission) this.mission.dispose();
     this.mission = null;
     this.children = [];
@@ -311,6 +315,7 @@ export class Game {
       visible: touching && this.state === 'playing' && !menuOpen && this.player.alive,
       vehicle: v ? v.spec.kind : null,
       survival: this.level === SURVIVAL_LEVEL,
+      squad: this.command.members.length > 0,
       c4: this.explosives.placed.some((p) => p.kind === 'c4') || this.inventory.activeId === 'c4',
     });
   }
@@ -697,8 +702,9 @@ export class Game {
     document.getElementById('inv-weapons').innerHTML = [...SLOTS.filter((id) => id in inv.owned && inv.owned[id]), ...Object.keys(inv.counts).filter((id) => inv.counts[id] > 0)].map((id) => {
       const count = id in inv.counts ? ` × ${inv.counts[id]}` : '';
       const ammo = id in inv.mag ? `${inv.mag[id] + inv.reserve[id]} mermi` : '';
+      const sil = canSilence(id) ? `<div class="menu-item btn inv-drop${inv.silenced[id] ? ' on' : ''}" data-action="gear-sil-${id}">${inv.silenced[id] ? 'Susturucu ✓' : 'Susturucu'}</div>` : '';
       const drop = inv.canDrop(id) ? `<div class="menu-item btn inv-drop" data-action="gear-wdrop-${id}">Bırak</div>` : '';
-      return `<div class="inv-bag-item"><div class="inv-row"><b>${(THROWABLES[id] || WEAPONS[id]).name}${count}</b><small>${ammo}</small></div>${drop}</div>`;
+      return `<div class="inv-bag-item"><div class="inv-row"><b>${(THROWABLES[id] || WEAPONS[id]).name}${count}</b><small>${ammo}</small></div>${sil}${drop}</div>`;
     }).join('');
     document.getElementById('inv-parts-title').textContent = `Araba parçaları (${partCount(inv.parts)}/${PARTS_MAX})`;
     document.getElementById('inv-parts').innerHTML = PART_IDS.filter((id) => inv.parts[id] > 0).map((id) => {
@@ -733,6 +739,8 @@ export class Game {
         const f = this.player.forward();
         this.spawnPart(p.x + f.x * 1.2, p.z + f.z * 1.2, id, true);
       }
+    } else if (action.startsWith('gear-sil-')) {
+      this.weapons.toggleSilencer(action.slice(9));
     } else if (action.startsWith('gear-wdrop-')) {
       const id = action.slice(11);
       if (inv.canDrop(id)) this.dropItem(id);
@@ -1194,15 +1202,28 @@ export class Game {
       this.nights++;
       this.hud.banner('ŞAFAK SÖKTÜ', 3);
     }
+    // Telsiz: kolda D-pad ▲ (kurulu C4 varsa o tuş C4 patlatır)
+    const c4Set = this.explosives.placed.some((q) => q.kind === 'c4');
+    if (this.player.alive && (s.radio || (s.padUp && !this.command.open && !c4Set && this.command.members.length))) {
+      this.command.toggle();
+      s.navUp = false;
+      s.detonate = false;
+    }
+    if (!this.player.alive) this.command.close();
+    if (this.command.open) this.command.input(s);
     if (s.save) this.saveGame();
     if (s.drop && this.player.alive && !this.player.vehicle && !this.props.held && !this.watch.open) this.dropItem(this.weapons.currentModelId());
     if (s.inventory) {
+      this.command.close();
       this.watch.close();
       this.openInventory();
       return;
     }
     // Kol saati: güvenlik kameraları
-    if (s.watch && this.player.alive) this.watch.toggle();
+    if (s.watch && this.player.alive) {
+      this.command.close();
+      this.watch.toggle();
+    }
     if (this.watch.open) {
       if (s.camPrev || s.prev) this.watch.step(-1);
       if (s.camNext || s.next) this.watch.step(1);
@@ -1215,7 +1236,7 @@ export class Game {
     } else if (this.mission && this.mission.onInput) this.mission.onInput(s);
     if (s.flashlight && this.player.alive) {
       this.player.flashOn = !this.player.flashOn;
-      this.audio.play('empty');
+      this.audio.play('click', null, 1, this.player.flashOn ? 1 : 0.8);
     }
     const wasDriving = !!this.player.vehicle;
     if (this.weapons.scoped) s.lookScale = (this.camera.fov / 75) * 1.4;
@@ -1255,6 +1276,7 @@ export class Game {
       if (r === 'win') this.showEnd(true);
       else if (r === 'lose') this.showEnd(false, 'mission');
     }
+    this.command.update();
     this.radio.update(dt);
     this.shake = Math.max(0, this.shake - dt * 2.5);
     this.audio.updateMusic(night, true);

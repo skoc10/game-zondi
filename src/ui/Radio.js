@@ -8,6 +8,7 @@ export class Radio {
     this.queue = [];
     this.current = null;
     this.timer = 0;
+    this.log = []; // telsiz panelinde görünen son konuşmalar
   }
 
   say(from, text, seconds = 5.5) {
@@ -20,6 +21,7 @@ export class Radio {
     this.queue = [];
     this.current = null;
     this.timer = 0;
+    this.log = [];
     if (this.el) this.el.classList.add('hidden');
   }
 
@@ -35,6 +37,8 @@ export class Radio {
     if (!next) return;
     this.current = next;
     this.timer = next.seconds;
+    this.log.push({ from: next.from, text: next.text });
+    if (this.log.length > 12) this.log.shift();
     this.fromEl.textContent = next.from;
     this.textEl.textContent = next.text;
     this.el.classList.remove('hidden');

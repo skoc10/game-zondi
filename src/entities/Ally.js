@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { Child } from './Child.js';
 import { part, mat } from '../world/materials.js';
 import { WEAPON_MODELS } from '../world/models.js';
-import { angleDiff, rand } from '../core/math.js';
+import { angleDiff, clamp, damp, rand } from '../core/math.js';
+import { MAP_HALF } from '../world/World.js';
+import { replyText, statusText } from './squadOrders.js';
 
 // İnsan birliğinin üyeleri. Çocuklar gibi oyuncuyu takip eder ve araca biner, ayrıca ateş eder.
 // Ölmezler: canları bitince yere çöker, biraz sonra yeniden ayağa kalkarlar.
@@ -16,6 +18,10 @@ const RANGE = 24;
 const DOWN_TIME = 9;
 const HEAL_EVERY = 12;
 const HEAL_AMOUNT = 12;
+const ZONE_RADIUS = 22; // bölgede sayılan düşman uzaklığı
+const CLOSE_CALL = 5; // ateş kesikken bile bu kadar yaklaşan zombiye ateş edilir
+
+const isEnemy = (z) => z.alive && !z.type.passive && !z.friend && !z.surrender;
 
 export class Ally extends Child {
   // opts.suit: Ay'da uzay giysisi giyer
@@ -31,6 +37,203 @@ export class Ally extends Child {
     this.downTime = 0;
     this.healT = HEAL_EVERY;
     this.target = null;
+    this.cmd = null; // telsiz emri: { kind: goto | hold | attack, x, z, zone, arrived }
+    this.holdFire = false;
+    this.duck = 0;
+    this.talk = 0;
+    this.recall = 0;
+  }
+
+  get zoneId() {
+    return (this.cmd && this.cmd.zone) || null;
+  }
+
+  say(text, sec = 2.6) {
+    this.talk = sec;
+    this.game.radio.say(this.name, text, sec);
+  }
+
+  // Emir verilebiliyorsa uygular ve true döner
+  obey(id, { zone, off, slot = 0 }) {
+    const g = this.game;
+    if (id === 'report') {
+      this.say(this.status(), 3.2);
+      return true;
+    }
+    if (id === 'fire') {
+      this.holdFire = !off;
+      return true;
+    }
+    if (this.state === 'inVehicle' && id !== 'follow') {
+      const st = this.vehicle.state;
+      if (Math.abs(st.speed) > 2.5 || (this.vehicle.isAir && !st.onGround)) {
+        this.say('Önce aracı durdur, sonra ineyim!');
+        return false;
+      }
+      this.leaveVehicle(this.vehicle);
+    }
+    this.blocked = 0;
+    this.sidestep = 0;
+    // Aynı noktaya yığılmasınlar
+    const ox = [0, -1.8, 1.8][slot % 3];
+    const oz = slot ? 1.4 : 0;
+    if (zone) this.cmd = { kind: 'goto', zone: zone.id, x: zone.x + ox, z: zone.z + oz, arrived: false, saw: false };
+    else if (id === 'hold') this.cmd = { kind: 'hold', x: this.pos.x, z: this.pos.z, arrived: true, saw: false };
+    else if (id === 'attack') this.cmd = { kind: 'attack', idle: 0, saw: false };
+    else {
+      this.cmd = null;
+      this.recall = 8; // koşarak dönmesi için süre; yetişemezse oyuncunun arkasında belirir
+      this.trail = [];
+      this.farWarned = performance.now() + 8000;
+      g.input.rumble(0.1, 0.1, 40);
+    }
+    return true;
+  }
+
+  status() {
+    const c = this.cmd;
+    return statusText({
+      down: this.state === 'down', zone: this.zoneId, moving: !!c && c.kind === 'goto' && !c.arrived, kind: c && c.kind,
+      hp: this.health / this.maxHealth, enemies: this.enemiesAround(),
+    });
+  }
+
+  enemiesAround(r = ZONE_RADIUS) {
+    let n = 0;
+    for (const z of this.game.zombies.list) if (isEnemy(z) && Math.hypot(z.pos.x - this.pos.x, z.pos.z - this.pos.z) < r) n++;
+    return n;
+  }
+
+  // Emirdeyken: noktaya yürür, orada nöbet tutar ya da en yakın zombiye gider
+  updateOrder(dt) {
+    const g = this.game;
+    const c = this.cmd;
+    this.hurt = Math.max(0, this.hurt - dt);
+    this.bodyMat.emissive.setRGB(this.hurt * 4, 0, 0);
+    this.inner.rotation.x = damp(this.inner.rotation.x, 0, 8, dt);
+    let tx = c.x;
+    let tz = c.z;
+    let stop = 0.7;
+    if (c.kind === 'attack') {
+      const z = this.nearestEnemy(70);
+      if (z) {
+        c.saw = true;
+        c.idle = 0;
+        tx = z.pos.x;
+        tz = z.pos.z;
+        stop = g.collision.lineOfSight(this.pos.x, 1.4, this.pos.z, tx, 1.2, tz) ? 9 : 1.5;
+      } else {
+        tx = this.pos.x;
+        tz = this.pos.z;
+        c.idle += dt;
+        if (c.idle > 2) {
+          this.say(c.saw ? 'Buralar temizlendi, yanına dönüyorum!' : 'Yakında zombi yok, yanına dönüyorum.');
+          this.obey('follow', {});
+          return;
+        }
+      }
+    }
+    const dx = tx - this.pos.x;
+    const dz = tz - this.pos.z;
+    const d = Math.hypot(dx, dz);
+    let speed = d > stop ? (d > 12 ? 6.4 : 4.6) : 0;
+    if (speed && this.target && this.target.alive) speed *= 0.6; // ateş ederken yavaşlar
+    let mx = d > 0 ? dx / d : 0;
+    let mz = d > 0 ? dz / d : 0;
+    this.unstick(dt, d, speed, mx, mz);
+    if (this.sidestep > 0) {
+      this.sidestep -= dt;
+      const k = this.sideSign;
+      [mx, mz] = [mx * 0.25 - mz * k, mz * 0.25 + mx * k];
+    }
+    this.pos.x = clamp(this.pos.x + mx * speed * dt, -MAP_HALF, MAP_HALF);
+    this.pos.z = clamp(this.pos.z + mz * speed * dt, -MAP_HALF, MAP_HALF);
+    g.collision.resolveCircle(this.pos, this.radius, 1.3);
+    if (speed > 0.1) this.yaw += angleDiff(this.yaw, Math.atan2(mx, mz)) * Math.min(1, dt * 10);
+    else if (c.arrived) this.yaw += Math.sin(performance.now() / 2100 + this.phase) * dt * 0.5; // nöbette etrafa bakınır
+    if (c.kind === 'goto' && !c.arrived && d <= stop + 0.6) {
+      c.arrived = true;
+      const n = this.enemiesAround();
+      c.saw = n > 0;
+      this.say(n ? `${c.zone} bölgesindeyim, ${n} zombi var!` : `${c.zone} bölgesindeyim, etraf temiz.`);
+    }
+    if (c.arrived) {
+      const n = this.enemiesAround();
+      if (n) c.saw = true;
+      else if (c.saw) {
+        c.saw = false;
+        this.say(c.zone ? `${c.zone} bölgesi temizlendi!` : 'Burası temizlendi!');
+      }
+    }
+    // Nöbette tek dizinin üstüne çöker
+    this.pose(dt, speed, c.arrived && speed === 0);
+  }
+
+  // Hedefe yaklaşamıyorsa yana kayar; uzun sürerse engelin öbür yanına geçer (tercihen oyuncu görmezken)
+  unstick(dt, d, speed, mx, mz) {
+    this.stuck += dt;
+    if (this.stuck < 1) return;
+    this.stuck = 0;
+    const moved = (this.lastD ?? d + 9) - d;
+    this.lastD = d;
+    if (!speed || moved > speed * 0.3) {
+      this.blocked = Math.max(0, (this.blocked || 0) - 0.5);
+      return;
+    }
+    this.blocked = (this.blocked || 0) + 1;
+    this.sidestep = rand(0.8, 1.8);
+    this.sideSign = Math.random() < 0.5 ? 1 : -1;
+    const p = this.game.player;
+    const px = this.pos.x - p.pos.x;
+    const pz = this.pos.z - p.pos.z;
+    const pd = Math.hypot(px, pz) || 1;
+    const f = p.forward();
+    const unseen = pd > 45 || (px * f.x + pz * f.z) / pd < 0.4;
+    if (this.blocked < (unseen ? 3 : 9)) return;
+    for (let r = 2; r <= Math.min(14, d); r += 1) {
+      const x = this.pos.x + mx * r;
+      const z = this.pos.z + mz * r;
+      if (this.game.collision.blockedAt(x, z, 0.4, 1.3)) continue;
+      this.pos.set(x, 0, z);
+      this.blocked = 0;
+      this.sidestep = 0;
+      return;
+    }
+  }
+
+  nearestEnemy(range) {
+    let best = null;
+    let bd = range;
+    for (const z of this.game.zombies.list) {
+      if (!isEnemy(z)) continue;
+      const d = Math.hypot(z.pos.x - this.pos.x, z.pos.z - this.pos.z);
+      if (d < bd) {
+        bd = d;
+        best = z;
+      }
+    }
+    return best;
+  }
+
+  // Eğilme ve telsize konuşma hareketi
+  pose(dt, speed, kneel) {
+    this.duck = damp(this.duck, kneel ? 1 : 0, 8, dt);
+    this.inner.position.y = damp(this.inner.position.y, -0.32 * this.duck, 12, dt);
+    this.animate(dt, speed);
+  }
+
+  animate(dt, speed) {
+    super.animate(dt, speed);
+    if (this.duck > 0.02) {
+      this.legL.rotation.x += 1.1 * this.duck;
+      this.legR.rotation.x -= 0.75 * this.duck;
+    }
+    // Telsizle konuşurken sol eli ağzına gider
+    this.talk = Math.max(0, (this.talk || 0) - dt);
+    if (this.talk > 0) {
+      this.armL.rotation.x = 2.3;
+      this.armL.rotation.z = 0.45;
+    } else this.armL.rotation.z = 0;
   }
 
   buildMesh(opts) {
@@ -142,12 +345,20 @@ export class Ally extends Child {
       }
       return;
     }
-    super.update(dt);
-    if (this.state !== 'following') return;
+    if (this.state === 'following' && this.cmd) {
+      this.updateOrder(dt);
+    } else {
+      super.update(dt);
+      if (this.state !== 'following') return;
+      // Oyuncu eğilince birlik de eğilir
+      this.duck = damp(this.duck, g.player.crouching ? 1 : 0, 8, dt);
+      this.mesh.position.y = this.pos.y - 0.32 * this.duck;
+    }
     this.health = Math.min(this.maxHealth, this.health + dt * 3);
     // Koltuksuz araca binildiyse ya da çok geride kaldıysa oyuncu inince yetişir
     const p = g.player;
-    if (!p.vehicle && Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) > 34) this.catchUp();
+    this.recall = Math.max(0, this.recall - dt);
+    if (!this.cmd && !this.recall && !p.vehicle && Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) > 34) this.catchUp();
     this.shoot(dt);
     if (this.ally.healer) this.heal(dt);
   }
@@ -161,7 +372,7 @@ export class Ally extends Child {
   findTarget() {
     const g = this.game;
     let best = null;
-    let bd = RANGE;
+    let bd = this.holdFire ? CLOSE_CALL : RANGE;
     for (const z of g.zombies.list) {
       if (!z.alive || z.type.passive || z.friend || z.shielded || z.surrender) continue;
       const d = Math.hypot(z.pos.x - this.pos.x, z.pos.z - this.pos.z);
@@ -213,6 +424,9 @@ export class Ally extends Child {
   }
 }
 
+// Can yazısının yanında: hangi bölgede ya da ne yapıyor
+const orderTag = (c) => (!c ? '' : c.zone ? ` · ${c.zone}` : c.kind === 'hold' ? ' · NÖBET' : ' · SALDIRI');
+
 // Birliğin ortak işleri: takip sırası, HUD satırları, kayıt
 export class Squad {
   constructor(game) {
@@ -251,10 +465,36 @@ export class Squad {
     }
   }
 
+  enemiesNear(x, z, r = ZONE_RADIUS) {
+    let n = 0;
+    for (const zb of this.game.zombies.list) if (isEnemy(zb) && Math.hypot(zb.pos.x - x, zb.pos.z - z) < r) n++;
+    return n;
+  }
+
+  // Telsiz emri: list içindekilere uygulanır, kısa cevap gelir
+  command(list, id, { zone, off } = {}) {
+    let answered = false;
+    list.forEach((a, slot) => {
+      if (!a.joined || !a.obey(id, { zone, off, slot })) return;
+      // Herkese verilen emirde cevap kalabalığı olmasın: bir kişi cevaplar
+      if (id === 'report' || answered) return;
+      answered = true;
+      a.say(replyText(a.id, id, off), 2.4);
+    });
+  }
+
+  // Yeni odaya geçince eski bölgeler geçersiz: birlik oyuncuya döner
+  recall() {
+    for (const a of this.members) {
+      a.cmd = null;
+      a.recall = 0;
+    }
+  }
+
   counters() {
     return this.members.filter((a) => a.joined).map((a) => ({
       label: a.name.toLocaleUpperCase('tr-TR'),
-      value: a.state === 'down' ? 'YERDE' : a.state === 'inVehicle' ? 'ARAÇTA' : `${Math.ceil(a.health)}`,
+      value: a.state === 'down' ? 'YERDE' : a.state === 'inVehicle' ? 'ARAÇTA' : `${Math.ceil(a.health)}${orderTag(a.cmd)}`,
       frac: a.health / a.maxHealth,
       color: a.ally.hat,
     }));

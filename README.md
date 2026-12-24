@@ -93,6 +93,9 @@ Dokunmatik ekranda kontroller kendiliğinden açılır. Oyun yatay oynanır; dok
 | Ateş / kullan | Sol tık | RT / R2 |
 | Nişan (yakınlaştırma, daha isabetli) | Sağ tık (basılı tut) | LT / L2 (nişan yardımıyla) |
 | Al / etkileşim | E | X / □ |
+| Eğil / kalk (sessiz, zor görünür, siper alır) | C | Dururken L3 |
+| Susturucu tak / çıkar | B | Envanterde |
+| Telsiz: birliğe komut ver | M (1–8 komut, ← → kişi, tekerlek ve tık) | D-pad ▲ (kurulu C4 yokken), A gönder, B kapat |
 | Şarjör | R | B / ○ |
 | Fener | F | Y / △ |
 | Eşya seç | 1–9 ve 0, tekerlek, Q (1: levye, bıçak, balta · 0: sniper, AWM) | RB / LB |
@@ -121,6 +124,9 @@ Binmek ve inmek için E tuşu (kolda X / □) kullanılır. Araçtayken kamera a
 
 - **Hasar yavaşlatır:** araç hasar aldıkça azami hızı ve ivmesi düşer (kara aracı en kötü durumda %35, helikopter ve uçak %70 hıza iner). Patlayıp yanan araç tamir edilemez.
 - **Tamir:** araba parçalarını topla (benzinlikte, hasarlı araçların yanında, sandıklarda ve haritada; en çok 6 tane, envanterde görünür). Hasarlı aracın yanında E'ye (X / □) basılı tut: kaporta parçası +%20, yedek tekerlek +%30, akü +%40, motor +%70. E'ye kısa basınca araca binilir. Çiftlikteki pikap ile köydeki cip hasarlı başlar.
+- **Ses ve susturucu:** ateş sesi silaha göre 24–90 m uzaktan duyulur; zombiler sesin geldiği yere yürür. Susturucu (tabanca, pompalı, makineli, sniper, AWM) sesi 6 metreye indirir, hasarı %15 azaltır (`src/weapons/noise.js`).
+- **Telsiz:** 4, 5, 8 ve 9. bölümlerde birliğe tek tek ya da toplu komut verilir: A/B/C bölgesine git, takip et, burada bekle, saldır, ateşi kes / serbest, durum bildir. Bölgeler görevin `zones()` işlevinden gelir (`src/entities/squadOrders.js`, `src/ui/RadioPanel.js`).
+- **Fener:** nişan alınca odaklanır (dar, uzak, güçlü) ve gece yakındaki zombiyi kamaştırıp yavaşlatır (`src/player/FlashBeam.js`).
 - Oyun kolu tarayıcının Gamepad API'si ile çalışır. Kolu bağlayıp herhangi bir tuşa basman yeterli.
 - Menüler de kolla gezilebilir.
 - Ekrandaki tuş ipuçları son kullandığın cihaza göre değişir.

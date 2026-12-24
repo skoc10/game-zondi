@@ -2,11 +2,14 @@ import * as THREE from 'three';
 import { clamp, damp } from '../core/math.js';
 import { applyPlayerDamage, PLAYER_TOUGHNESS } from '../core/combat.js';
 import { MAP_HALF, PLAYER_START } from '../world/World.js';
-import { FLASH_LEVELS } from './gear.js';
+import { FlashBeam } from './FlashBeam.js';
 
 const EYE = 1.65;
 const RADIUS = 0.4;
 const HEIGHT = 1.8;
+const CROUCH_HEIGHT = 1.15;
+const CROUCH_DROP = 0.7; // eğilince göz bu kadar alçalır
+const CROUCH_SPEED = 0.5;
 const WALK = 5.2;
 const SPRINT = 8.2;
 const GRAVITY = 22;
@@ -21,15 +24,8 @@ export class Player {
     this.vel = new THREE.Vector3();
     this.knock = new THREE.Vector3();
     this.gravity = GRAVITY; // uzayda düşük
-    this.flashlight = new THREE.SpotLight('#fff4d6', 0, 48, 0.42, 0.55, 1.1);
-    this.flashlight.castShadow = true;
-    this.flashlight.shadow.mapSize.set(1024, 1024);
-    this.flashlight.shadow.camera.near = 0.3;
-    this.flashlight.shadow.bias = -0.002;
-    this.flashlight.position.set(0.2, -0.15, 0.1);
-    this.flashlight.target.position.set(0, -0.3, -10);
-    camera.add(this.flashlight);
-    camera.add(this.flashlight.target);
+    this.beam = new FlashBeam(camera);
+    this.flashlight = this.beam.light;
     // Kafa feneri: başın üstünden geniş ışık
     this.headlamp = new THREE.SpotLight('#fff1c8', 0, 30, 0.75, 0.7, 1.2);
     this.headlamp.position.set(0, 0.12, 0);
@@ -72,14 +68,43 @@ export class Player {
     this.deathTime = 0;
     this.speed = 0;
     this.lastStep = 0;
+    this.crouching = false;
+    this.crouch = 0; // 0 ayakta, 1 tam eğilmiş
+    this.sprinting = false;
+    // Kamera hareketleri: yana yatma, yere inişte çökme, vurulunca sarsılma
+    this.roll = 0;
+    this.land = 0;
+    this.landT = 1;
+    this.flinch = 0;
+    this.aimDist = 40; // bakılan yerdeki yüzey ya da zombi uzaklığı (WeaponSystem ölçer)
+    this.beam.reset();
+  }
+
+  stand() {
+    this.crouching = false;
+    this.crouch = 0;
+  }
+
+  // Üstünde alçak bir şey varken ayağa kalkılamaz
+  get canStand() {
+    return this.collision.ceilingHeight(this.pos.x, this.pos.z, RADIUS, this.pos.y + CROUCH_HEIGHT) >= this.pos.y + HEIGHT;
+  }
+
+  get height() {
+    return this.crouching || this.crouch > 0.5 ? CROUCH_HEIGHT : HEIGHT;
+  }
+
+  // İniş çökmesi: hızlı çöker, yavaş toparlanır (0..1)
+  get landDip() {
+    return this.landT >= 1 ? 0 : this.land * Math.sin(Math.PI * Math.sqrt(this.landT));
   }
 
   get eye() {
-    return new THREE.Vector3(this.pos.x, this.pos.y + EYE, this.pos.z);
+    return new THREE.Vector3(this.pos.x, this.pos.y + EYE - CROUCH_DROP * this.crouch, this.pos.z);
   }
 
   get center() {
-    return new THREE.Vector3(this.pos.x, this.pos.y + 1, this.pos.z);
+    return new THREE.Vector3(this.pos.x, this.pos.y + 1 - 0.35 * this.crouch, this.pos.z);
   }
 
   forward(out = new THREE.Vector3()) {
@@ -111,12 +136,25 @@ export class Player {
     const rz = -sin;
     const moving = s.moveX !== 0 || s.moveY !== 0;
     const wantSprint = s.sprint && moving && s.moveY > 0.2 && !this.carryingGas;
-    const canSprint = wantSprint && this.stamina > 0.05;
+    // Eğilme: C aç/kapa; koşmak ya da zıplamak ayağa kaldırır
+    let jump = s.jump;
+    if (s.crouch) {
+      if (!this.crouching) this.crouching = true;
+      else if (this.canStand) this.crouching = false;
+    } else if (this.crouching && (wantSprint || s.jump)) {
+      if (this.canStand) this.crouching = false;
+      jump = false;
+    }
+    this.crouch = damp(this.crouch, this.crouching ? 1 : 0, 11, dt);
+    if (this.crouch < 0.001) this.crouch = 0;
+    const canSprint = wantSprint && !this.crouching && this.stamina > 0.05;
+    this.sprinting = canSprint;
     if (canSprint) this.stamina = Math.max(0, this.stamina - dt * 0.22);
     else this.stamina = Math.min(1, this.stamina + dt * (moving ? 0.12 : 0.25) * this.staminaMult * (1 + this.gearStamina));
     let speed = (canSprint ? SPRINT : WALK) * (1 + this.gearSpeed) * this.carryMult;
     if (this.carryingGas) speed *= 0.72;
     if (this.chill > 0) speed *= 0.6;
+    if (this.crouching) speed *= CROUCH_SPEED;
 
     const tx = (fx * s.moveY + rx * s.moveX) * speed;
     const tz = (fz * s.moveY + rz * s.moveX) * speed;
@@ -124,7 +162,7 @@ export class Player {
     this.vel.x = damp(this.vel.x, tx, accel, dt);
     this.vel.z = damp(this.vel.z, tz, accel, dt);
 
-    if (s.jump && this.onGround) {
+    if (jump && this.onGround) {
       this.vel.y = JUMP;
       this.onGround = false;
       this.audio.play('jump', null, 0.8);
@@ -136,18 +174,23 @@ export class Player {
     this.pos.y += this.vel.y * dt;
     this.knock.multiplyScalar(Math.max(0, 1 - 6 * dt));
 
-    this.collision.resolveCircle(this.pos, RADIUS, HEIGHT);
+    const height = this.height;
+    this.collision.resolveCircle(this.pos, RADIUS, height);
     this.pos.x = clamp(this.pos.x, -MAP_HALF, MAP_HALF);
     this.pos.z = clamp(this.pos.z, -MAP_HALF, MAP_HALF);
 
-    const ceil = this.collision.ceilingHeight(this.pos.x, this.pos.z, RADIUS, this.pos.y + HEIGHT);
-    if (this.pos.y + HEIGHT > ceil && this.vel.y > 0) {
-      this.pos.y = ceil - HEIGHT;
+    const ceil = this.collision.ceilingHeight(this.pos.x, this.pos.z, RADIUS, this.pos.y + height);
+    if (this.pos.y + height > ceil && this.vel.y > 0) {
+      this.pos.y = ceil - height;
       this.vel.y = 0;
     }
     const ground = this.collision.groundHeight(this.pos.x, this.pos.z, RADIUS, this.pos.y);
     if (this.pos.y <= ground) {
-      if (!this.onGround && this.vel.y < -4) this.audio.play('step', null, 1.5);
+      if (!this.onGround && this.vel.y < -4) {
+        this.audio.play('step', null, 1.5);
+        this.land = Math.min(0.26, -this.vel.y * 0.022);
+        this.landT = 0;
+      }
       this.pos.y = ground;
       this.vel.y = 0;
       this.onGround = true;
@@ -161,24 +204,27 @@ export class Player {
       this.bobPhase += dt * this.speed * 1.7;
       if (Math.floor(this.bobPhase / Math.PI) !== this.lastStep) {
         this.lastStep = Math.floor(this.bobPhase / Math.PI);
-        this.audio.play('step', null, canSprint ? 1.3 : 0.9);
+        this.audio.play('step', null, canSprint ? 1.3 : this.crouching ? 0.3 : 0.9);
       }
     }
     this.bob = damp(this.bob, this.onGround ? Math.min(1, this.speed / WALK) : 0, 10, dt);
-    const by = Math.abs(Math.sin(this.bobPhase)) * 0.06 * this.bob;
+    this.landT = Math.min(1, this.landT + dt * 2.6);
+    this.flinch = damp(this.flinch, 0, 7, dt);
+    // Yana yürürken ve dönerken kafa hafifçe o yana yatar
+    this.roll = damp(this.roll, clamp(-s.moveX * 0.022 - s.lookX * 0.25, -0.045, 0.045) * (1 - (s.aim ? 0.7 : 0)), 7, dt);
+    const breath = Math.sin(performance.now() / 620) * 0.007 * (1 - this.bob);
+    const by = Math.abs(Math.sin(this.bobPhase)) * 0.06 * this.bob + breath - this.landDip - CROUCH_DROP * this.crouch;
     const bx = Math.cos(this.bobPhase) * 0.035 * this.bob;
 
     const sx = (Math.random() - 0.5) * shake * 0.3;
     const sy = (Math.random() - 0.5) * shake * 0.3;
     this.camera.position.set(this.pos.x + rx * bx, this.pos.y + EYE + by, this.pos.z + rz * bx);
     this.kick = damp(this.kick, 0, 14, dt);
-    this.camera.rotation.set(this.pitch + this.kick + sy * 0.3, this.yaw + sx * 0.3, sx * 0.2, 'YXZ');
+    const stride = this.sprinting ? Math.cos(this.bobPhase) * 0.008 : 0;
+    this.camera.rotation.set(this.pitch + this.kick + sy * 0.3 - this.landDip * 0.25, this.yaw + sx * 0.3, sx * 0.2 + this.roll + stride + this.flinch, 'YXZ');
 
     // Fener seviyesi menzili, açıyı ve gücü belirler; kafa feneri ayrıca geniş alanı aydınlatır
-    const fl = FLASH_LEVELS[this.flashLevel] || FLASH_LEVELS[1];
-    this.flashlight.distance = fl.range;
-    this.flashlight.angle = fl.angle;
-    this.flashlight.intensity = this.flashOn ? 2 + fl.power * night : 0;
+    this.beam.update(dt, this, s, night);
     this.headlamp.intensity = this.flashOn && this.hasHeadlamp ? 1 + 45 * night : 0;
     this.hurt = Math.max(0, this.hurt - dt * 1.5);
   }
@@ -205,6 +251,7 @@ export class Player {
       // Hasarın geldiği yön (HUD göstergesi için), kameraya göre
       const target = Math.atan2(-(fromPos.x - this.pos.x), -(fromPos.z - this.pos.z));
       this.hurtDir = target - this.yaw;
+      this.flinch = Math.sin(this.hurtDir) > 0 ? 0.07 : -0.07;
     }
     this.audio.play('hurt', null, 0.8);
     if (this.health <= 0) {

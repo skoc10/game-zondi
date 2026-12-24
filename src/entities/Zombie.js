@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { hearing, HEAR_CAP } from '../weapons/noise.js';
 import { ZOMBIE_TYPES, GUNNER_WEAPONS, EXPLODER_BLAST } from './zombieTypes.js';
 import { damageZombie } from '../core/combat.js';
 import { rayAABB } from '../core/Collision.js';
-import { clamp, angleDiff, rand, chance } from '../core/math.js';
+import { clamp, damp, angleDiff, rand, chance } from '../core/math.js';
 import { MAP_HALF } from '../world/World.js';
 import { part, mat, glowMat } from '../world/materials.js';
 import { WEAPON_MODELS, laserModel, flaskModel } from '../world/models.js';
@@ -307,9 +308,33 @@ export class ZombieManager {
     }
   }
 
+  // Silah sesi: yakındakiler oyuncuyu fark eder, uzaktakiler sesin geldiği yere yürür.
+  // Kaç zombinin duyduğunu döner.
+  hear(pos, radius) {
+    const near = this.list
+      .filter((z) => z.alive && !z.alerted && !z.type.passive && !z.friend && !z.surrender && z.pos.distanceTo(pos) < radius)
+      .sort((a, b) => a.pos.distanceTo(pos) - b.pos.distanceTo(pos))
+      .slice(0, HEAR_CAP);
+    let chasing = this.chasingCount;
+    for (const z of near) {
+      const d = z.pos.distanceTo(pos);
+      if (hearing(d, radius) === 'notice' && (chasing < this.chaseCap || d < 12)) {
+        this.notice(z);
+        chasing++;
+        continue;
+      }
+      if (!z.investigating) z.hearPause = rand(0.4, 1);
+      z.investigating = true;
+      z.wanderTarget = new THREE.Vector3(pos.x + rand(-4, 4), 0, pos.z + rand(-4, 4));
+      z.wanderTimer = 8 + d / Math.max(0.6, z.type.speed * 0.6);
+    }
+    return near.length;
+  }
+
   // Zombi oyuncuyu fark eder ve kükrer
   notice(z) {
     if (z.alerted) return;
+    z.investigating = false;
     z.alerted = true;
     if (z.pos.distanceTo(this.game.player.pos) < 40) this.roar(z);
   }
@@ -398,6 +423,7 @@ export class ZombieManager {
     z.helmet = r.helmet;
     this.notice(z);
     z.flash = 0.12;
+    z.flinch = Math.min(1, (z.flinch || 0) + (part === 'head' ? 0.9 : 0.55));
     const fx = this.game.particles;
     if (hadHelmet && z.helmet <= 0 && z.helmetMesh) {
       z.helmetMesh.visible = false;
@@ -515,9 +541,18 @@ export class ZombieManager {
       const dz = tpos.z - z.pos.z;
       const dist = Math.hypot(dx, dz);
 
+      // Kamaşma: yakından, odaklanmış fener doğrudan zombiye tutuluyorsa
+      if (flashOn && player.beam.focus > 0.6 && !player.vehicle && !z.type.boss && !z.type.human) {
+        const ex = z.pos.x - ppos.x;
+        const ez = z.pos.z - ppos.z;
+        const ed = Math.hypot(ex, ez) || 1;
+        if (ed < 14 && (pf.x * ex + pf.z * ez) / ed > 0.97 && this.collision.lineOfSight(ppos.x, player.eye.y, ppos.z, z.pos.x, 1.6 * z.scale, z.pos.z)) z.dazzle = 0.35;
+      }
+
       // Algılama: gündüz uzak, gece yakın; fener ışığı zombileri çeker
       if (!z.alerted && player.alive) {
-        let range = 30 - night * 8;
+        // Eğilen oyuncu çok daha zor fark edilir
+        let range = (30 - night * 8) * (1 - 0.55 * player.crouch);
         if (flashOn) {
           const facing = -(pf.x * dx + pf.z * dz) / (dist || 1);
           if (facing > 0.85) range += 22;
@@ -535,6 +570,9 @@ export class ZombieManager {
 
       const t = z.type;
       let speed = t.speed * (1 + night * 0.15);
+      // Odaklanmış fener ışığı zombinin gözünü kamaştırır
+      z.dazzle = Math.max(0, (z.dazzle || 0) - dt);
+      if (z.dazzle > 0) speed *= 0.5;
       let mx = 0;
       let mz = 0;
       let face = null;
@@ -557,7 +595,8 @@ export class ZombieManager {
           const w = GUNNER_WEAPONS[z.weapon];
           const ideal = z.weapon === 'shotgun' ? 7 : 13;
           const los = dist < w.range && this.collision.lineOfSight(
-            z.pos.x, 1.6 * z.scale, z.pos.z, ppos.x, ppos.y + 1.5, ppos.z,
+            // Oyuncu siperin arkasında kafasını eğerse göremez
+            z.pos.x, 1.6 * z.scale, z.pos.z, ppos.x, player.eye.y - 0.15, ppos.z,
           );
           if (los && dist < ideal + 4) {
             // Mesafe koru ve yana kay
@@ -600,6 +639,7 @@ export class ZombieManager {
         // Dolaşma
         z.wanderTimer -= dt;
         if (!z.wanderTarget || z.wanderTimer <= 0) {
+          z.investigating = false;
           z.wanderTarget = new THREE.Vector3(z.pos.x + rand(-12, 12), 0, z.pos.z + rand(-12, 12));
           z.wanderTimer = rand(3, 8);
         }
@@ -611,7 +651,16 @@ export class ZombieManager {
           mz = wz / wd;
         }
         // Gece dolaşan zombiler daha hareketli
-        speed *= 0.3 + night * 0.2;
+        speed *= z.investigating ? 0.75 : 0.3 + night * 0.2;
+        if (z.investigating) {
+          face = Math.atan2(wx, wz);
+          // Sesi duyunca önce durup o yöne döner
+          if (z.hearPause > 0) {
+            z.hearPause -= dt;
+            speed = 0;
+          }
+          if (wd < 2) z.investigating = false;
+        }
       }
 
       // Takılma: duvara sürtünüyorsa bir süre yana kay
@@ -657,7 +706,7 @@ export class ZombieManager {
       z.stuckTimer += dt;
       if (z.stuckTimer > 0.8) {
         const moved = z.pos.distanceTo(z.lastPos);
-        if (z.alerted && moved < speed * 0.8 * 0.35 && dist > 2.5 && speed > 0.5) {
+        if ((z.alerted || (z.investigating && z.hearPause <= 0)) && moved < speed * 0.8 * 0.35 && dist > 2.5 && speed > 0.5) {
           z.sidestep = rand(0.8, 1.6);
           z.sideSign = chance(0.5) ? 1 : -1;
         }
@@ -666,7 +715,7 @@ export class ZombieManager {
       }
 
       // Yönelme
-      const targetYaw = face !== null && (dist < 20 || t.ranged) ? face : (ml > 0.1 ? Math.atan2(mx, mz) : z.yaw);
+      const targetYaw = face !== null && (dist < 20 || t.ranged || z.hearPause > 0) ? face : (ml > 0.1 ? Math.atan2(mx, mz) : z.yaw);
       z.yaw += angleDiff(z.yaw, targetYaw) * Math.min(1, dt * 8);
 
       // Animasyon
@@ -694,6 +743,18 @@ export class ZombieManager {
         z.armR.rotation.x = (t.ranged && z.alerted ? -Math.PI / 2 : armBase - Math.sin(z.phase * 0.5) * 0.12) + z.attackAnim * (t.tool ? -1.6 : 0.9);
         z.inner.rotation.z = Math.sin(z.phase * 0.5) * 0.06 + limp * 0.08 * Math.max(0, Math.sin(z.phase));
         z.head.rotation.z = Math.sin(z.phase * 0.3) * 0.15 + limp * 0.1;
+      }
+      if (!z.creatureAnim) {
+        // Vurulunca geriye irkilir; ses duyunca kafasını kaldırıp etrafı dinler; ışıkta gözünü kapar
+        z.flinch = damp(z.flinch || 0, 0, 9, dt);
+        const base = t.crawler ? z.head.rotation.x : z.investigating ? Math.sin(z.phase * 0.7) * 0.12 - 0.1 : 0;
+        z.head.rotation.x = base - z.flinch * 0.5;
+        z.head.rotation.y = z.investigating ? Math.sin(z.phase * 0.45) * 0.55 : damp(z.head.rotation.y, 0, 6, dt);
+        if (!t.crawler) z.inner.rotation.x = -z.flinch * 0.28 + (z.dazzle > 0 ? -0.12 : 0);
+        if (z.dazzle > 0 && !t.crawler) {
+          z.armL.rotation.x = -2.5;
+          z.head.rotation.x += 0.35;
+        }
       }
       // Yaylı zombi zıplar (vuruş kutusu da birlikte yükselir)
       if (t.hop) z.inner.position.y = Math.abs(Math.sin(z.phase * 0.55)) * t.hop * Math.min(1, moveSpeed);
@@ -799,7 +860,7 @@ export class ZombieManager {
   fireAt(z, w, dist, player) {
     const game = this.game;
     const muzzle = new THREE.Vector3(z.pos.x, 1.45 * z.scale, z.pos.z);
-    const target = player.center.add(new THREE.Vector3(0, 0.4, 0));
+    const target = player.eye.setY(player.eye.y - 0.25);
     const dir = target.clone().sub(muzzle).normalize();
     muzzle.addScaledVector(dir, 0.7);
     z.attackAnim = 0.4;

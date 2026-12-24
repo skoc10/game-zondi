@@ -35,6 +35,8 @@ const BUTTONS = [
   ['reload', 'R', 'foot'],
   ['next', 'SİLAH', 'foot'],
   ['flashlight', 'FENER', 'foot'],
+  ['crouch', 'EĞİL', 'foot'],
+  ['radio', 'TELSİZ', 'foot drive squad'],
   ['detonate', 'C4', 'foot c4'],
   ['eat', 'YE', 'foot drive survival'],
   ['drink', 'İÇ', 'foot drive survival'],
@@ -177,6 +179,7 @@ export class TouchControls {
     r.classList.toggle('air', ctx.vehicle === 'heli' || ctx.vehicle === 'plane');
     r.classList.toggle('survival', !!ctx.survival);
     r.classList.toggle('c4', !!ctx.c4);
+    r.classList.toggle('squad', !!ctx.squad);
     r.classList.toggle('aiming', this.aimToggled);
     if (!ctx.visible) {
       this.stick = null;
@@ -221,6 +224,8 @@ export class TouchControls {
     s.pause = s.pause || p.has('pause');
     s.inventory = s.inventory || p.has('inventory');
     s.watch = s.watch || p.has('watch');
+    s.crouch = s.crouch || p.has('crouch');
+    s.radio = s.radio || p.has('radio');
     if (h.has('gas') || h.has('brake')) {
       // Uçakta gaz/fren tetik gibi; yönlendirme çubukla
       s.padActive = true;

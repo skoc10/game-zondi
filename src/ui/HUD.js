@@ -20,7 +20,7 @@ export class HUD {
       prompt: $('prompt'), promptKey: $('prompt-key'), promptText: $('prompt-text'), promptBar: $('prompt-bar'),
       compass: $('compass-strip'), toasts: $('toasts'), hurt: $('hurt'), hurtDir: $('hurt-dir'),
       crosshair: $('crosshair'), scope: $('scope'), hitmarker: $('hitmarker'), banner: $('banner'), flash: $('flashlight-state'), saveHint: $('save-hint'),
-      lowhp: $('lowhp'),
+      lowhp: $('lowhp'), stance: $('stance'),
       gasRow: $('gas-row'), childRows: $('child-rows'),
       vPanel: $('vehicle-panel'), vName: $('veh-name'), vSpeed: $('veh-speed'), vFuel: $('veh-fuel'),
       vHp: $('veh-hp'), vExtra: $('veh-extra'), vHelp: $('veh-help'), weaponPanel: $('bottom-right'),
@@ -139,6 +139,7 @@ export class HUD {
       ammo = `× ${inv.counts[id]}`;
       if (id === 'c4' && g.explosives.c4Count > 0) ammo += `  (${g.explosives.c4Count} kurulu)`;
     } else ammo = '∞';
+    if (inv.silenced[id]) wname += ' · susturuculu';
     this.set('wn', this.el.weapon, 'textContent', wname);
     this.set('am', this.el.ammo, 'textContent', ammo);
 
@@ -195,9 +196,10 @@ export class HUD {
     this.set('kills', this.el.kills, 'textContent', `☠ ${g.stats.kills}`);
     this.set('fl', this.el.flash, 'textContent', p.flashOn ? `Fener: AÇIK [${glyph('flashlight', dev, ps)}]` : `Fener: KAPALI [${glyph('flashlight', dev, ps)}]`);
 
+    this.el.stance.classList.toggle('show', p.crouching && !veh);
     this.saveTimer = (this.saveTimer || 0) - dt;
     if (this.saveTimer <= 0) this.el.saveHint.classList.remove('saved');
-    this.set('sv', this.el.saveHint, 'textContent', this.saveTimer > 0 ? 'Kaydedildi ✓' : `Kaydet [${glyph('save', dev, ps)}] · Saat [${glyph('watch', dev, ps)}]`);
+    this.set('sv', this.el.saveHint, 'textContent', this.saveTimer > 0 ? 'Kaydedildi ✓' : `Kaydet [${glyph('save', dev, ps)}] · Saat [${glyph('watch', dev, ps)}]${g.command.members.length ? ` · Telsiz [${glyph('radio', dev, ps)}]` : ''}`);
 
     // Etkileşim ipucu
     const pr = g.prompt;
@@ -219,7 +221,7 @@ export class HUD {
     // Nişangah
     this.hitTimer -= dt;
     if (this.hitTimer <= 0) this.el.hitmarker.classList.remove('show');
-    const spread = 1 + p.speed * 0.6 + (p.onGround ? 0 : 6) - g.weapons.aim * 4;
+    const spread = 1 + p.speed * 0.6 - p.crouch * 2 + (p.onGround ? 0 : 6) - g.weapons.aim * 4;
     this.el.crosshair.style.setProperty('--gap', `${Math.max(3, 6 + spread)}px`);
     this.el.crosshair.classList.toggle('melee', MELEE.includes(id));
     // Hedefte kırmızı; ateşli silahla nişan alınca kırmızı nokta + halka
@@ -332,7 +334,12 @@ export class HUD {
       }
     }
     if (g.mission) {
-      for (const t of g.mission.compassTargets()) {
+      // Bölge ile görev hedefi aynı yerdeyse işaretler üst üste binmesin
+      const zones = g.command.compassTargets();
+      const goals = g.mission.compassTargets();
+      const clash = (a, list) => list.some((b) => Math.hypot(a.x - b.x, a.z - b.z) < 25);
+      const shown = g.command.open ? [...goals.filter((t) => !clash(t, zones)), ...zones] : [...goals, ...zones.filter((t) => !clash(t, goals))];
+      for (const t of shown) {
         live.add(t.key);
         target(t.key, t.x, t.z, t.label, t.cls);
       }

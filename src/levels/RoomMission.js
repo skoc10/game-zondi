@@ -105,6 +105,22 @@ export class RoomMission {
     this.game.radio.say(from, text, sec);
   }
 
+  // Telsiz bölgeleri: odanın solu, dibi ve sağı
+  zones() {
+    const r = this.plan.rooms[this.room];
+    const free = (x, z) => {
+      for (const [ox, oz] of [[0, 0], [0, 2], [2, 0], [-2, 0], [0, -2], [2, 2], [-2, 2], [0, 4]]) {
+        if (!this.game.collision.blockedAt(x + ox, z + oz, 0.6, 1.8)) return { x: x + ox, z: z + oz };
+      }
+      return { x, z };
+    };
+    return [
+      { name: 'Sol taraf', ...free(r.x - r.w * 0.3, r.z) },
+      { name: 'Odanın dibi', ...free(r.x, r.z - r.d * 0.32) },
+      { name: 'Sağ taraf', ...free(r.x + r.w * 0.3, r.z) },
+    ];
+  }
+
   saveBlock() {
     return null;
   }
@@ -136,6 +152,7 @@ export class RoomMission {
     g.audio.play('door', null, 1);
     this.room++;
     g.hud.banner(`${this.plan.rooms[this.room].name.toLocaleUpperCase('tr-TR')} AÇILDI`, 3);
+    this.squad.recall();
     this.enterRoom(this.room);
   }
 

@@ -147,6 +147,18 @@ export class Sound {
         this.tone(d, { type: 'square', freq: 900, dur: 0.04, vol: 0.12, delay: 0.55 });
         this.tone(d, { type: 'square', freq: 620, dur: 0.05, vol: 0.12, delay: 0.8 });
         break;
+      case 'silenced':
+        // Susturuculu atış: kısa bir "pıt" ve mekanizma tıkırtısı
+        this.noiseBurst(d, { dur: 0.07, type: 'bandpass', freq: 1300 * pitch, freqEnd: 500, q: 0.9, vol: 0.28 });
+        this.tone(d, { type: 'square', freq: 620 * pitch, dur: 0.02, vol: 0.04, delay: 0.03 });
+        break;
+      case 'click':
+        this.tone(d, { type: 'square', freq: 1900 * pitch, dur: 0.015, vol: 0.14 });
+        this.noiseBurst(d, { dur: 0.03, type: 'highpass', freq: 3000, vol: 0.12 });
+        break;
+      case 'screw':
+        for (let i = 0; i < 3; i++) this.tone(d, { type: 'triangle', freq: 700 + i * 120, dur: 0.05, vol: 0.12, delay: i * 0.1 });
+        break;
       case 'smash':
         this.noiseBurst(d, { dur: 0.5, type: 'bandpass', freq: 700, freqEnd: 200, q: 0.8, vol: 1.3 });
         this.tone(d, { type: 'square', freq: 110, freqEnd: 50, dur: 0.18, vol: 0.35 });

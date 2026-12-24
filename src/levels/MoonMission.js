@@ -151,6 +151,16 @@ export class MoonMission {
     w.openForceField(0);
   }
 
+  // Telsiz bölgeleri: düşmanların olduğu üç krater
+  zones() {
+    return ['scorpion', 'ghost', 'octopus'].map((key) => {
+      const c = MOON.craters.find((k) => k.key === key);
+      // Kraterin üsse bakan kenarı
+      const d = Math.hypot(c.x, c.z);
+      return { name: c.name, x: c.x - (c.x / d) * 8, z: c.z - (c.z / d) * 8 };
+    });
+  }
+
   saveBlock() {
     return this.entered ? 'Şu an kaydedilemez' : null;
   }
