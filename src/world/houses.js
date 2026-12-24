@@ -92,7 +92,7 @@ const FURNITURE = {
 };
 
 // Mobilya koy: yerel konum ve yerel dönüş (0, ±π/2, π)
-function place(world, x, z, door, kind, lx, lz, lrot = 0) {
+export function place(world, x, z, door, kind, lx, lz, lrot = 0) {
   const f = FURNITURE[kind];
   const [wx, wz] = toWorld(x, z, door, lx, lz);
   const yaw = ROT[door] + lrot;
@@ -116,7 +116,7 @@ function place(world, x, z, door, kind, lx, lz, lrot = 0) {
   return { x: wx, z: wz };
 }
 
-function addBed(world, x, z, door, lx, lz, lrot) {
+export function addBed(world, x, z, door, lx, lz, lrot) {
   const p = place(world, x, z, door, 'bed', lx, lz, lrot);
   world.beds.push({ x: p.x, z: p.z });
 }

@@ -40,6 +40,8 @@ export class WeaponSystem {
       knife: [1, 0, 0, -0.05], axe: [0.8, 0, -0.06, -0.12], sniper: [0.62, 0, 0.03, -0.22], awm: [0.6, 0, 0.03, -0.22],
       crowbar: [0.8, 0, -0.05, -0.1], pistol: [0.75, 0, 0.03, -0.18], laser: [1, 0, 0.03, -0.12], shotgun: [0.6, 0, 0.03, -0.32],
       smg: [0.75, 0, 0.02, -0.18], rocket: [0.55, 0.02, 0.1, -0.3],
+      deagle: [0.8, 0, 0.03, -0.17], ak47: [0.68, 0, 0.03, -0.2], m4: [0.7, 0, 0.03, -0.2], lmg: [0.66, 0, 0.02, -0.2],
+      crossbow: [0.72, 0, 0.02, -0.15], launcher: [0.72, 0, 0.02, -0.15],
       grenade: [1.2, -0.04, 0.12, 0], head: [0.7, -0.05, 0.1, -0.05], tnt: [1, -0.05, 0.12, 0], c4: [1, -0.05, 0.14, 0],
     };
     for (const [id, [sc, x, y, z]] of Object.entries(VM)) {
@@ -176,6 +178,7 @@ export class WeaponSystem {
           break;
         case 'hitscan':
         case 'rocket':
+        case 'launch':
           if (trigger) {
             if (inv.mag[id] > 0) this.shoot(id);
             else if (inv.canReload(id)) this.startReload(id);
@@ -265,12 +268,13 @@ export class WeaponSystem {
     // Geri tepme sadece görüntüyü sarsar ve kendiliğinden geri döner; nişan yeri kaymaz
     player.kick += w.recoil * (1 - this.aim * 0.5);
     const quiet = !!inv.silenced[id];
+    const hushed = quiet || !!w.silent;
     if (quiet) g.audio.play('silenced', null, w.zoom || id === 'shotgun' ? 1 : 0.8, w.zoom ? 0.75 : id === 'shotgun' ? 0.6 : 1);
     else g.audio.play(w.sound);
     g.input.rumble(id === 'shotgun' || id === 'rocket' || w.zoom ? 0.8 : 0.3, 0.5, id === 'smg' ? 60 : 120);
     // Zombiler sese gelir; susturucu takılıyken neredeyse hiçbiri duymaz
     const heard = g.zombies.hear(player.pos, noiseRadius(id, quiet));
-    if (!quiet) {
+    if (!hushed) {
       if (g.animals) g.animals.onGunshot(player.pos);
       this.noiseHint(id, heard);
     }
@@ -278,10 +282,12 @@ export class WeaponSystem {
     const fwd = player.forward();
     const muzzle = this.muzzleWorld();
     this.muzzleLight.position.copy(muzzle);
-    this.muzzleLight.intensity = quiet ? 5 : 30;
+    this.muzzleLight.intensity = w.silent ? 0 : quiet ? 5 : 30;
 
-    if (w.kind === 'rocket') {
-      g.explosives.fireRocket(eye.clone().addScaledVector(fwd, 0.9), fwd, 'player');
+    if (w.kind === 'rocket' || w.kind === 'launch') {
+      const from = eye.clone().addScaledVector(fwd, 0.9);
+      if (w.kind === 'launch') g.explosives.launch(from, fwd, w);
+      else g.explosives.fireRocket(from, fwd, 'player');
       if (inv.mag[id] === 0 && inv.reserve[id] > 0) this.startReload(id);
       return;
     }
@@ -593,21 +599,43 @@ export class WeaponSystem {
     // Nefes, iniş çökmesi, zıplama ve koşu duruşu
     const calm = 1 - gunAim * 0.8;
     const now = performance.now() / 1000;
-    this.runPose = damp(this.runPose, player.sprinting && this.aim < 0.2 && this.cooldown <= 0 && this.reloading <= 0 ? 1 : 0, 9, dt);
-    const run = this.runPose;
+    this.runPose = damp(this.runPose, player.sprinting && this.aim < 0.2 && this.cooldown <= 0 && this.reloading <= 0 ? 1 : 0, 7, dt);
+    const run = this.runPose * this.runPose * (3 - 2 * this.runPose);
+    const stride = Math.sin(bp); // sağ-sol adım
+    const step = Math.abs(Math.cos(bp)); // her adımda bir aşağı-yukarı
     const lift = player.onGround ? 0 : clamp(-player.vel.y * 0.008, -0.05, 0.05);
     h.position.set(
-      HOLD.x + aimX + Math.cos(bp) * (0.02 + run * 0.025) * bob * calm + this.sway.x + Math.sin(now * 0.8) * 0.003 * calm - run * 0.05,
-      HOLD.y + gunAim * 0.1 + Math.abs(Math.sin(bp)) * 0.025 * bob * calm - this.switchAnim * 0.5 + this.sway.y + Math.sin(now * 1.6) * 0.004 * calm - player.landDip * 0.5 + lift - run * 0.05,
+      HOLD.x + aimX + Math.cos(bp) * 0.02 * bob * calm * (1 - run) + this.sway.x + Math.sin(now * 0.8) * 0.003 * calm,
+      HOLD.y + gunAim * 0.1 + Math.abs(Math.sin(bp)) * 0.025 * bob * calm * (1 - run) - this.switchAnim * 0.5 + this.sway.y + Math.sin(now * 1.6) * 0.004 * calm - player.landDip * 0.5 + lift,
       HOLD.z + this.kick * 0.09,
     );
     let rx = this.kick * 0.12 - this.switchAnim * 0.9 - player.landDip * 0.8;
     let ry = this.sway.x * -0.8;
     let rz = player.roll * 2 * calm + player.crouch * 0.07 * calm;
-    if (GUNS.includes(modelId)) {
-      rx -= run * 0.18;
-      ry += run * 0.5;
-      rz += run * 0.12;
+    // Koşu: uzun silah iki elle göğüste çapraz tutulup adımla sallanır, tabanca yukarı kalkar,
+    // yakın dövüş silahı ve bombalar koşan kolla ileri geri gider
+    if (run > 0.001) {
+      if (modelId === 'pistol' || modelId === 'deagle') {
+        rx += run * (0.75 + step * 0.12);
+        ry += run * 0.15;
+        rz += run * (0.12 + stride * 0.1);
+        h.position.x += run * (-0.02 + stride * 0.02);
+        h.position.y += run * (-0.02 - step * 0.035);
+        h.position.z += run * (0.06 + stride * 0.05);
+      } else if (GUNS.includes(modelId)) {
+        rx += run * (0.3 + stride * 0.05);
+        ry += run * (0.95 + stride * 0.07);
+        rz += run * (-0.32 + stride * 0.1);
+        h.position.x += run * (-0.02 + stride * 0.045);
+        h.position.y += run * (-0.07 - step * 0.045);
+        h.position.z += run * (-0.06 + step * 0.025);
+      } else {
+        rx += run * (0.25 + stride * 0.35);
+        rz += run * 0.1;
+        h.position.x += run * stride * 0.02;
+        h.position.y += run * (-0.04 + stride * 0.06);
+        h.position.z += run * stride * 0.11;
+      }
     }
     // Sol el: şarjörü çıkarır, yenisini getirir, yerine vurur; susturucuyu namlu ucunda çevirir
     const lx = { x: 0, y: 0, z: 0 };
@@ -677,7 +705,7 @@ export class WeaponSystem {
     this.gasCan.position.y = -0.42 + Math.abs(Math.sin(bp)) * 0.03 * bob;
 
     // Namlu alevi
-    const show = this.flashTime > 0;
+    const show = this.flashTime > 0 && !(WEAPONS[modelId] && WEAPONS[modelId].silent);
     this.flash.visible = show;
     const quiet = !!this.inv.silenced[modelId];
     if (show && this.muzzles[modelId]) {
@@ -711,7 +739,7 @@ export class WeaponSystem {
 
     // Nişan: görüş açısı daralır
     const zoom = (WEAPONS[modelId] && WEAPONS[modelId].zoom) || 0;
-    g.camera.fov = this.scoped ? zoom : 75 - this.aim * 17;
+    g.camera.fov = this.scoped ? zoom : 75 - this.aim * 17 + this.runPose * 5; // koşarken görüş hafifçe genişler
     g.camera.updateProjectionMatrix();
   }
 

@@ -101,7 +101,7 @@ export function captureSave(g) {
       hp: z.health, armor: z.armor, helmet: z.helmet, weapon: z.weapon || null, tag: z.tag || null, spawned: !!z.spawned,
     })),
     pickups: g.pickups.list.map((pk) => ({
-      type: pk.type, x: round(pk.pos.x), z: round(pk.pos.z), weapon: pk.weapon, ammo: pk.ammo, spot: pk.spot,
+      type: pk.type, x: round(pk.pos.x), z: round(pk.pos.z), weapon: pk.weapon, ammo: pk.ammo, ammoFor: pk.ammoFor, spot: pk.spot,
       gear: pk.gear, level: pk.level, part: pk.part, quest: pk.quest, persist: pk.persist,
     })),
     vehicles: g.vehicles.list.map((v) => ({
@@ -160,6 +160,7 @@ export function applySave(g, d) {
     const data = {};
     if (pk.weapon) data.weapon = pk.weapon;
     if (pk.ammo !== undefined) data.ammo = pk.ammo;
+    if (pk.ammoFor) data.ammoFor = pk.ammoFor;
     if (pk.spot !== undefined) data.spot = pk.spot;
     if (pk.gear !== undefined) data.gear = pk.gear;
     if (pk.level !== undefined) data.level = pk.level;

@@ -1,10 +1,10 @@
-import { WEAPONS, SLOTS, GUNS, MELEE, THROWABLES, keyOf } from '../weapons/weaponData.js';
+import { WEAPONS, SLOTS, GUNS, MELEE, THROWABLES, AMMO, KEY_GROUPS, keyOf } from '../weapons/weaponData.js';
 import { glyph } from '../core/Gamepad.js';
 import { speedFactor } from '../vehicles/parts.js';
 import { angleDiff, formatTime } from '../core/math.js';
 import { GAS_REQUIRED } from '../world/World.js';
 
-const SLOT_LABELS = { throwable: 'Bomba', rocket: 'Roket' };
+const SLOT_LABELS = { throwable: 'Bomba', rocket: 'Roket', lmg: 'Ağır Mak.', launcher: 'B.atar' };
 const $ = (id) => document.getElementById(id);
 
 export class HUD {
@@ -28,7 +28,8 @@ export class HUD {
     this.slotEls = SLOTS.map((id) => {
       const d = document.createElement('div');
       d.className = 'slot';
-      d.innerHTML = `<span class="slot-key">${keyOf(id)}</span><span class="slot-name">${SLOT_LABELS[id] || WEAPONS[id].name}</span><span class="slot-count"></span>`;
+      d.innerHTML = `<span class="slot-key">${keyOf(id)}</span><span class="slot-name">${SLOT_LABELS[id] || WEAPONS[id].name}</span><span class="slot-more"></span><span class="slot-count"></span>`;
+      d.style.order = KEY_GROUPS.findIndex((group) => group.includes(id));
       this.el.slots.appendChild(d);
       return d;
     });
@@ -139,6 +140,7 @@ export class HUD {
       ammo = `× ${inv.counts[id]}`;
       if (id === 'c4' && g.explosives.c4Count > 0) ammo += `  (${g.explosives.c4Count} kurulu)`;
     } else ammo = '∞';
+    if (AMMO[id]) wname += ` · ${AMMO[id].name}`;
     if (inv.silenced[id]) wname += ' · susturuculu';
     this.set('wn', this.el.weapon, 'textContent', wname);
     this.set('am', this.el.ammo, 'textContent', ammo);
@@ -146,11 +148,14 @@ export class HUD {
     // Eşya çubuğu
     for (let i = 0; i < SLOTS.length; i++) {
       const el = this.slotEls[i];
-      const has = inv.hasSlot(i);
-      const state = `${has}-${i === inv.active}`;
+      const k = KEY_GROUPS.findIndex((group) => group.includes(SLOTS[i]));
+      const has = inv.shownOfKey(k) === SLOTS[i];
+      const more = has ? inv.ownedOfKey(k).length - 1 : 0;
+      const state = `${has}-${i === inv.active}-${more}`;
       if (el.dataset.state !== state) {
         el.dataset.state = state;
         el.classList.toggle('empty', !has);
+        el.querySelector('.slot-more').textContent = more ? `+${more}` : '';
         el.classList.toggle('active', i === inv.active);
       }
       const sid = SLOTS[i];
@@ -162,7 +167,7 @@ export class HUD {
       if (cel.textContent !== String(c)) cel.textContent = c;
     }
     this.el.slots.classList.toggle('pad', dev === 'pad');
-    this.el.slots.classList.toggle('many', SLOTS.filter((_, i) => inv.hasSlot(i)).length > 9);
+    this.el.slots.classList.toggle('many', KEY_GROUPS.filter((_, k) => inv.shownOfKey(k)).length > 9);
     // Dürbün
     this.el.scope.classList.toggle('show', g.weapons.scoped && p.alive && !veh);
 

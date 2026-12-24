@@ -1,7 +1,7 @@
 // Silah sesi kuralları (saf, test edilir): her silahın sesi belli bir uzaklıktan duyulur.
 // Susturucu sesi birkaç metreye indirir, karşılığında mermi biraz zayıflar.
-export const SILENCEABLE = ['pistol', 'shotgun', 'smg', 'sniper', 'awm'];
-export const NOISE = { pistol: 45, shotgun: 58, smg: 50, rocket: 45, laser: 24, sniper: 75, awm: 90 };
+export const SILENCEABLE = ['pistol', 'shotgun', 'smg', 'sniper', 'awm', 'deagle', 'ak47', 'm4'];
+export const NOISE = { pistol: 45, shotgun: 58, smg: 50, rocket: 45, laser: 24, sniper: 75, awm: 90, deagle: 58, ak47: 60, m4: 55, lmg: 65, crossbow: 8, launcher: 35 };
 export const SILENCED_NOISE = 6;
 export const SILENCED_DAMAGE = 0.85;
 
