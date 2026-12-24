@@ -147,6 +147,30 @@ export class Sound {
         this.tone(d, { type: 'square', freq: 900, dur: 0.04, vol: 0.12, delay: 0.55 });
         this.tone(d, { type: 'square', freq: 620, dur: 0.05, vol: 0.12, delay: 0.8 });
         break;
+      case 'deagle':
+        this.noiseBurst(d, { dur: 0.32, freq: 2600, freqEnd: 180, vol: 1.2 });
+        this.tone(d, { type: 'square', freq: 130, freqEnd: 40, dur: 0.14, vol: 0.45 });
+        break;
+      case 'ak47':
+        this.noiseBurst(d, { dur: 0.17, freq: 2500, freqEnd: 260, vol: 0.95 });
+        this.tone(d, { type: 'sawtooth', freq: 150, freqEnd: 55, dur: 0.09, vol: 0.35 });
+        break;
+      case 'm4':
+        this.noiseBurst(d, { dur: 0.12, freq: 4200, freqEnd: 700, vol: 0.75 });
+        this.tone(d, { type: 'square', freq: 260, freqEnd: 100, dur: 0.05, vol: 0.18 });
+        break;
+      case 'lmg':
+        this.noiseBurst(d, { dur: 0.14, freq: 1900, freqEnd: 220, vol: 0.95 });
+        this.tone(d, { type: 'square', freq: 110, freqEnd: 50, dur: 0.08, vol: 0.35 });
+        break;
+      case 'crossbow':
+        this.tone(d, { type: 'triangle', freq: 420, freqEnd: 90, dur: 0.12, vol: 0.4 });
+        this.noiseBurst(d, { dur: 0.12, type: 'bandpass', freq: 1500, freqEnd: 500, q: 1.4, vol: 0.25 });
+        break;
+      case 'launcher':
+        this.tone(d, { type: 'sine', freq: 240, freqEnd: 60, dur: 0.2, vol: 0.9 });
+        this.noiseBurst(d, { dur: 0.16, freq: 900, freqEnd: 200, vol: 0.6 });
+        break;
       case 'silenced':
         // Susturuculu atış: kısa bir "pıt" ve mekanizma tıkırtısı
         this.noiseBurst(d, { dur: 0.07, type: 'bandpass', freq: 1300 * pitch, freqEnd: 500, q: 0.9, vol: 0.28 });

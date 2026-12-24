@@ -42,12 +42,12 @@ export class Spawner {
   }
 
   soldierWeapon() {
-    return pickWeighted([['smg', 55], ['shotgun', 30], ['rocket', this.elapsed > 90 ? 15 : 3]]);
+    return pickWeighted([['smg', 25], ['ak47', 22], ['m4', 18], ['shotgun', 25], ['rocket', this.elapsed > 90 ? 15 : 3]]);
   }
 
   gunnerWeapon() {
     const e = this.elapsed;
-    const w = [['pistol', 55], ['shotgun', e > 60 ? 25 : 5], ['smg', e > 90 ? 18 : 0]];
+    const w = [['pistol', 55], ['shotgun', e > 60 ? 25 : 5], ['smg', e > 90 ? 18 : 0], ['deagle', e > 45 ? 12 : 3], ['ak47', e > 120 ? 12 : 0]];
     if (e > 150) w.push(['rocket', 6]);
     return pickWeighted(w);
   }
@@ -116,6 +116,8 @@ export class Spawner {
       [bx - 30, bz, 'soldier'], [bx, bz - 20, 'soldier'], [bx + 20, bz + 10, 'soldier'], [bx + 10, bz + 30, 'armored'],
       [bx - 20, bz + 30, 'normal'], [bx + 5, bz + 5, 'big'],
       [120, -80, 'normal'], [170, -80, 'normal'], [-60, 150, 'normal'], [-120, -120, 'normal'], [150, 88, 'normal'],
+      // Hastane, karakol, market, tamirhane, telsiz kulesi, itfaiye
+      [-38, -110, 'normal'], [44, -112, 'soldier'], [-162, 98, 'normal'], [134, 36, 'normal'], [150, -24, 'gunner'], [44, 156, 'normal'],
     );
     for (const [x0, zz0, type] of spots) {
       const [x, zz] = shiftPoint(x0, zz0);
@@ -123,7 +125,7 @@ export class Spawner {
       const opts = {};
       // Başlangıç yakınındaki ilk silahlı zombi hep tabancalı (erken silah)
       if (type === 'gunner') opts.weapon = x0 === 9 || chance(0.6) ? 'pistol' : 'shotgun';
-      if (type === 'soldier') opts.weapon = chance(0.6) ? 'smg' : 'shotgun';
+      if (type === 'soldier') opts.weapon = pickWeighted([['smg', 25], ['ak47', 20], ['m4', 20], ['shotgun', 35]]);
       z.spawn(type, x, zz, opts);
     }
   }
