@@ -1,4 +1,5 @@
 import { WEAPONS, SLOTS, GUNS, MELEE, KEY_GROUPS, ITEM_MAX } from '../weapons/weaponData.js';
+import { canSilence, sanitizeSilenced } from '../weapons/noise.js';
 import { emptyParts, sanitizeParts, partCount, PARTS_MAX } from '../vehicles/parts.js';
 import { emptyGear, sanitizeGear, FLASH_LEVELS } from './gear.js';
 
@@ -21,6 +22,8 @@ export class Inventory {
     this.flashLevel = 1;
     // Araç tamir parçaları
     this.parts = emptyParts();
+    // Susturucu takılı silahlar
+    this.silenced = {};
   }
 
   // Bölümler arası taşıma
@@ -28,7 +31,7 @@ export class Inventory {
     return JSON.parse(JSON.stringify({
       owned: this.owned, mag: this.mag, reserve: this.reserve, counts: this.counts,
       throwKind: this.throwKind, active: this.active, gear: this.gear, flashLevel: this.flashLevel,
-      parts: this.parts,
+      parts: this.parts, silenced: this.silenced,
     }));
   }
 
@@ -53,6 +56,7 @@ export class Inventory {
     if (Number.isInteger(data.active)) this.active = data.active;
     this.gear = sanitizeGear(data.gear);
     this.parts = sanitizeParts(data.parts);
+    this.silenced = sanitizeSilenced(data.silenced);
     if (FLASH_LEVELS[data.flashLevel]) this.flashLevel = data.flashLevel;
     this.ensureValid();
   }
@@ -163,6 +167,14 @@ export class Inventory {
     }
     this.ensureValid();
     return { type: 'weapon', weapon: id, ammo };
+  }
+
+  // Susturucuyu takar ya da çıkarır: yeni durum, takılamıyorsa null
+  toggleSilencer(id) {
+    if (!canSilence(id) || !this.owned[id]) return null;
+    if (this.silenced[id]) delete this.silenced[id];
+    else this.silenced[id] = true;
+    return !!this.silenced[id];
   }
 
   addAmmo(id, n) {

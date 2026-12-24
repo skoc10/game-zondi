@@ -178,6 +178,9 @@ export class VehicleManager {
     this.vstick.x = 0;
     this.vstick.y = 0;
     p.flashlight.intensity = 0;
+    p.beam.bounce.intensity = 0;
+    p.beam.motes.visible = false;
+    p.stand();
     g.audio.startEngine(v.typeKey);
     const help = {
       ground: v.typeKey === 'tank' ? 'Tank: sol tık / RB top atar' : 'Zombileri ez!',

@@ -211,6 +211,15 @@ export class SquadMission {
     g.zombies.chaseCap = 14;
   }
 
+  // Telsiz bölgeleri: önce üç laboratuvarın önü, baskında kampın üç yanı
+  zones() {
+    if (this.delivered) {
+      const { flareX: x, flareZ: z } = SAFE_ZONE;
+      return [{ name: 'Kamp girişi', x, z: z - 13 }, { name: 'Kamp batısı', x: x - 13, z }, { name: 'Kamp doğusu', x: x + 13, z }];
+    }
+    return SECRET_LABS.map((L) => ({ name: L.name, x: L.x - 11, z: L.z }));
+  }
+
   saveBlock() {
     return this.stage === 'raid' || this.stage === 'done' ? 'Baskın sırasında kaydedilemez' : null;
   }

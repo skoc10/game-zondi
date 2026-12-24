@@ -123,11 +123,12 @@ h2 { font-size: 34px; color: #9cff57; letter-spacing: 3px; margin-bottom: 8px; }
 
 .fill.child { background: linear-gradient(90deg, #f9a825, #fff176); }
 #child-rows .bar label { width: 52px; }
-#child-rows .bar b { width: 70px; font-size: 12px; }
+#child-rows .bar b { width: 92px; font-size: 12px; white-space: nowrap; }
 .compass-mark.safe b { background: #2e7d32; }
 .compass-mark.child b { background: #f9a825; color: #222; }
 #radio { left: 14px; bottom: 120px; width: 380px; border-color: rgba(120, 220, 255, 0.35); background: rgba(5, 20, 30, 0.75); }
 #radio.hidden { display: none; }
+#top-left { max-width: calc(50vw - 226px); }
 .radio-head { font-size: 11px; letter-spacing: 1px; color: #80deea; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
 .radio-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff5252; animation: blink 0.8s infinite; }
 #radio-text { font-size: 15px; line-height: 1.4; }
@@ -154,7 +155,7 @@ html, body, #game { touch-action: none; -webkit-touch-callout: none; -webkit-tap
 .t-stick { position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.35); background: rgba(0, 0, 0, 0.18); display: none; pointer-events: none; }
 .t-stick.show { display: block; }
 .t-stick i { position: absolute; left: 31px; top: 31px; width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, 0.45); }
-.t-buttons { position: absolute; right: 12px; bottom: 12px; width: 236px; display: flex; flex-wrap: wrap-reverse; flex-direction: row-reverse; gap: 8px; align-content: flex-start; }
+.t-buttons { position: absolute; right: 12px; bottom: 12px; width: 242px; display: flex; flex-wrap: wrap-reverse; flex-direction: row-reverse; gap: 8px; align-content: flex-start; }
 .t-btn { width: 54px; height: 54px; border-radius: 50%; background: rgba(10, 20, 8, 0.55); border: 2px solid rgba(180, 255, 140, 0.45); color: #eef; display: none; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; letter-spacing: 0.5px; touch-action: none; text-shadow: 0 1px 2px #000; }
 .t-btn.down { background: rgba(120, 255, 60, 0.45); transform: scale(0.94); }
 .t-btn.big { width: 84px; height: 84px; font-size: 15px; background: rgba(160, 30, 20, 0.55); border-color: rgba(255, 140, 120, 0.6); }
@@ -162,6 +163,7 @@ html, body, #game { touch-action: none; -webkit-touch-callout: none; -webkit-tap
 #touch-ui.driving .t-btn.drive { display: flex; }
 #touch-ui:not(.c4) .t-btn.c4,
 #touch-ui:not(.survival) .t-btn.survival,
+#touch-ui:not(.squad) .t-btn.squad,
 #touch-ui:not(.heli) .t-btn.heli,
 #touch-ui:not(.plane) .t-btn.plane,
 #touch-ui:not(.air) .t-btn.air { display: none; }
@@ -305,7 +307,42 @@ body.touch #slots.many .slot { width: 36px; font-size: 8px; }
 #skin-palette .menu-item { height: 34px; padding: 0; font-size: 11px; line-height: 30px; }
 @media (max-height: 760px) { #menu-levels .menu-box { margin: auto; gap: 6px; } #menu-levels .menu-item { padding: 7px 12px; font-size: 15px; } #menu-main { align-items: flex-start; } #menu-main .menu-box { margin: auto; gap: 6px; } #menu-main .menu-item { padding: 8px 14px; } #menu-main h1 { margin: 0; } }
 /* Envanterdeki silah listesi: üç sütun; uzun envanter kayar */
-#inv-weapons { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 5px; }
+#inv-weapons { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 5px; }
 #inv-weapons .inv-row { grid-template-columns: 1fr auto; background: rgba(255, 255, 255, 0.05); padding: 6px 10px; }
 #menu-inventory { overflow-y: auto; }
 #menu-inventory .menu-box { margin: auto; }
+
+/* ---------- Birlik telsizi ---------- */
+.compass-mark.zone-A b { background: #ff7043; color: #111; }
+.compass-mark.zone-B b { background: #42a5f5; color: #111; }
+.compass-mark.zone-C b { background: #ffee58; color: #111; }
+#stance { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); padding: 3px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.5); color: #c6ff9e; font-size: 13px; opacity: 0; transition: opacity 0.2s; }
+#stance.show { opacity: 1; }
+#squad-radio { position: fixed; right: 14px; top: 50%; transform: translateY(-50%); width: 340px; max-height: 92vh; overflow-y: auto; z-index: 4; display: none; padding: 12px; border-radius: 14px; border: 3px solid #546e7a; background: rgba(9, 24, 32, 0.93); color: #e0f7fa; }
+#squad-radio.show { display: block; }
+#squad-radio [data-cmd], #squad-radio [data-who], #squad-radio [data-close] { cursor: pointer; }
+.r-head { display: flex; justify-content: space-between; font-weight: bold; letter-spacing: 2px; color: #80deea; margin-bottom: 8px; }
+.r-close { padding: 0 8px; }
+.r-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+.r-tabs b { flex: 1; text-align: center; font-size: 12px; padding: 6px 2px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); }
+.r-tabs b.on { background: #00838f; color: #fff; }
+.r-row { display: grid; grid-template-columns: 24px 1fr; align-items: center; padding: 6px 8px; border-radius: 6px; font-size: 15px; }
+.r-row i { font-style: normal; font-weight: bold; color: #80deea; }
+.r-row small { grid-column: 2; font-size: 12px; opacity: 0.8; }
+.r-row small em { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+.r-row.on { background: rgba(0, 188, 212, 0.25); outline: 1px solid rgba(128, 222, 234, 0.6); }
+.r-row.off { opacity: 0.4; }
+.r-log { margin-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.15); padding-top: 6px; font-size: 13px; line-height: 1.35; }
+.r-log p { margin: 3px 0; }
+.r-log b { color: #ffd54f; }
+.r-log .me b { color: #69f0ae; }
+.r-hint { margin-top: 6px; font-size: 11px; opacity: 0.7; }
+body.radioing #radio, body.radioing #bottom-right { visibility: hidden; }
+.inv-drop.on { background: rgba(120, 255, 60, 0.25); }
+@media (max-height: 520px) {
+  #squad-radio { padding: 6px 10px; width: 300px; }
+  .r-row { padding: 3px 6px; font-size: 13px; }
+  .r-row small { display: inline; }
+  .r-log { display: none; }
+  .r-head, .r-tabs { margin-bottom: 3px; }
+}

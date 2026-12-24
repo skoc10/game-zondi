@@ -264,8 +264,55 @@ function check(name, ok, info = '') {
     g.player.pos.set(pk.pos.x, 0, pk.pos.z);
     g.tick(1 / 30, S({ interactPressed: true }));
     out.drop = dropped && g.inventory.owned.awm && g.inventory.mag.awm + g.inventory.reserve.awm === ammo;
+    // Ses: susturucusuz atış uzaktaki zombileri çeker, susturuculu atışı kimse duymaz
+    const clear = () => {
+      for (const z of g.zombies.list) g.scene.remove(z.mesh);
+      g.zombies.list = [];
+    };
+    const heard = () => g.zombies.list.filter((z) => z.investigating || z.alerted).length;
+    open('level-6');
+    g.spawner.disabled = true;
+    clear();
+    g.inventory.addWeapon('pistol', 40);
+    g.inventory.select(1);
+    g.player.pitch = 1.2;
+    const P = g.player.pos;
+    for (let i = 0; i < 3; i++) g.zombies.spawn('normal', P.x - 4 + i * 4, P.z - 38, {});
+    g.tick(1 / 30, S({ silencer: true }));
+    g.weapons.shoot('pistol');
+    out.quiet = heard();
+    g.tick(1 / 30, S({ silencer: true }));
+    g.weapons.shoot('pistol');
+    out.loud = heard();
+    clear();
+    // Eğilme: göz alçalır, tekrar basınca kalkar
+    g.tick(1 / 30, S({ crouch: true }));
+    run(1);
+    const low = g.player.eye.y;
+    g.tick(1 / 30, S({ crouch: true }));
+    run(1);
+    out.crouch = low < 1 && g.player.eye.y > 1.6;
+    // Telsiz: Defne A bölgesine gider, geri çağrılır
+    const defne = g.mission.squad.get('defne');
+    defne.join();
+    defne.pos.set(P.x, 0, P.z - 3);
+    g.tick(1 / 30, S({ radio: true }));
+    const opened = g.command.open;
+    g.tick(1 / 30, S({ key: 0 }));
+    out.sent = opened && !g.command.open && defne.zoneId === 'A';
+    run(40);
+    const A = g.command.zones[0];
+    out.zone = defne.cmd && defne.cmd.arrived && Math.hypot(defne.pos.x - A.x, defne.pos.z - A.z) < 4;
+    g.tick(1 / 30, S({ radio: true }));
+    g.tick(1 / 30, S({ key: 3 }));
+    run(12);
+    out.back = !defne.cmd && defne.pos.distanceTo(P) < 6;
     return out;
   });
+  check('susturuculu atışa zombi gelmez, susturucusuza gelir', n.quiet === 0 && n.loud === 3, `${n.quiet}/${n.loud}`);
+  check('C ile eğilir ve kalkar', n.crouch);
+  check('telsizle A bölgesine gönderilen Defne oraya varır', n.sent && n.zone);
+  check('telsizle geri çağrılan Defne yanına gelir', n.back);
   check('L ile silah bırakılır, E ile geri alınır', n.drop);
   check('4. bölüm: birlik', n[6] === 'SquadMission:3', n[6]);
   check('5. bölüm: yeraltı laboratuvarı', n[7] === 'UndergroundMission:3', n[7]);

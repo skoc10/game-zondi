@@ -86,7 +86,8 @@ export class Input {
       fire: false, firePressed: false, aim: false, sprint: false,
       interact: false, interactPressed: false,
       jump: false, reload: false, flashlight: false, save: false, eat: false, drink: false, inventory: false, watch: false, camPrev: false, camNext: false,
-      next: false, prev: false, slot: -1, key: -1, detonate: false, drop: false, pause: false,
+      next: false, prev: false, slot: -1, key: -1, detonate: false, drop: false, crouch: false, silencer: false, radio: false,
+      navUp: false, navDown: false, navOk: false, padUp: false, pause: false,
       menuUp: false, menuDown: false, menuLeft: false, menuRight: false,
       confirm: false, back: false,
       // Araç kontrolleri
@@ -142,6 +143,12 @@ export class Input {
     s.drink = kp.has('KeyJ');
     s.detonate = kp.has('KeyG');
     s.drop = kp.has('KeyL');
+    s.crouch = kp.has('KeyC');
+    s.silencer = kp.has('KeyB');
+    s.radio = kp.has('KeyM');
+    s.navUp = kp.has('ArrowUp') || this.wheel < 0;
+    s.navDown = kp.has('ArrowDown') || this.wheel > 0;
+    s.navOk = kp.has('Enter') || this.mousePressed.has(0);
     s.pause = kp.has('Escape') || kp.has('KeyP');
     s.next = this.wheel > 0 || kp.has('KeyQ');
     s.prev = this.wheel < 0;
@@ -195,6 +202,12 @@ export class Input {
       s.prev = s.prev || this.padPressed(BTN.LB);
       s.detonate = s.detonate || this.padPressed(BTN.UP);
       s.pause = s.pause || this.padPressed(BTN.START);
+      // Dururken sol çubuğa basmak eğilir (yürürken koşu)
+      s.crouch = s.crouch || (this.padPressed(BTN.L3) && Math.hypot(p.lx, p.ly) < 0.3);
+      s.padUp = this.padPressed(BTN.UP);
+      s.navUp = s.navUp || s.padUp;
+      s.navDown = s.navDown || this.padPressed(BTN.DOWN);
+      s.navOk = s.navOk || this.padPressed(BTN.A) || this.padPressed(BTN.RT);
       // Menü gezintisi: D-pad veya sol çubuk (kenar algılama ile)
       const stickUp = p.ly < -0.6;
       const stickDown = p.ly > 0.6;
