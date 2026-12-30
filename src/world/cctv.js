@@ -19,6 +19,12 @@ const CAMERAS = [
   { name: 'Klon laboratuvarı', pos: [132, 162], look: [144, 172], levels: [6] },
   { name: 'Roket üssü', pos: [-128, -128], look: [-165, -165] },
   { name: 'Göl', pos: [-70, 85], look: [-95, 105], levels: [1, 5] },
+  { name: 'Hastane', pos: [-26, -105], look: [-38, -114] },
+  { name: 'Karakol', pos: [34, -104], look: [44, -112] },
+  { name: 'Market', pos: [-150, 110], look: [-162, 101] },
+  { name: 'Tamirhane', pos: [124, 47], look: [135, 39] },
+  { name: 'Telsiz Kulesi', pos: [160, -17], look: [148, -26] },
+  { name: 'İtfaiye', pos: [56, 168], look: [45, 159] },
 ];
 
 export const CAM_HEIGHT = 6.2;

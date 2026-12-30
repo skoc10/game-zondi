@@ -175,6 +175,7 @@ function check(name, ok, info = '') {
       const col = g.collision;
       if (col.blockedAt(g.player.pos.x, g.player.pos.z, 0.4, 1.7)) bad.push(seed + ':oyuncu');
       for (const k of g.pickups.list) if (k.type === 'gas' && col.blockedAt(k.pos.x, k.pos.z, 0.4, 1)) bad.push(seed + ':benzin');
+      for (const q of g.world.places) if (col.blockedAt(q.doorX, q.doorZ, 0.4, 1.7)) bad.push(seed + ':' + q.id);
       for (const v of g.vehicles.list) {
         const b = v.box;
         col.remove(b);
@@ -292,6 +293,29 @@ function check(name, ok, info = '') {
     g.tick(1 / 30, S({ crouch: true }));
     run(1);
     out.crouch = low < 1 && g.player.eye.y > 1.6;
+    // Yeni silahlar ateş eder, kutu yalnız kendi silahına mermi verir
+    const guns = ['deagle', 'ak47', 'm4', 'lmg', 'crossbow', 'launcher'];
+    out.guns = guns.filter((w) => {
+      g.inventory.addWeapon(w, 30);
+      while (g.inventory.activeId !== w) g.inventory.cycle(1);
+      g.weapons.onSwitch();
+      g.player.pitch = 0.9;
+      run(0.8);
+      const had = g.inventory.mag[w];
+      g.tick(1 / 30, S({ fire: true, firePressed: true }));
+      const ok = had > 0 && g.inventory.mag[w] === had - 1;
+      run(0.6);
+      return ok;
+    }).length;
+    run(4);
+    g.player.pitch = 0;
+    g.player.health = 100;
+    const inv0 = { ...g.inventory.reserve };
+    g.inventory.reserve.awm = 0;
+    inv0.awm = 0;
+    g.collect(g.pickups.spawn('ammo', P.x, P.z, { ammoFor: 'awm' }));
+    out.box = g.inventory.reserve.awm > 0 && Object.keys(inv0).every((k) => k === 'awm' || inv0[k] === g.inventory.reserve[k]);
+    out.places = g.world.places.filter((q) => g.collision.blockedAt(q.doorX, q.doorZ, 0.4, 1.7)).map((q) => q.id).join(' ');
     // Telsiz: Defne A bölgesine gider, geri çağrılır
     const defne = g.mission.squad.get('defne');
     defne.join();
@@ -311,6 +335,9 @@ function check(name, ok, info = '') {
   });
   check('susturuculu atışa zombi gelmez, susturucusuza gelir', n.quiet === 0 && n.loud === 3, `${n.quiet}/${n.loud}`);
   check('C ile eğilir ve kalkar', n.crouch);
+  check('altı yeni silah da ateş eder', n.guns === 6, n.guns);
+  check('mermi kutusu yalnız kendi silahına yarar', n.box);
+  check('altı yeni yapının kapı önü açık', n.places === '', n.places);
   check('telsizle A bölgesine gönderilen Defne oraya varır', n.sent && n.zone);
   check('telsizle geri çağrılan Defne yanına gelir', n.back);
   check('L ile silah bırakılır, E ile geri alınır', n.drop);

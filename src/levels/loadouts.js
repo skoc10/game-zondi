@@ -1,8 +1,10 @@
 // Bölüm başında oyuncunun yanına bırakılan yeni silahlar [silah, mermi]
 export function starterWeapons(level) {
   const list = [['axe', 0]];
-  if (level >= 2 && level !== 5) list.push(['sniper', 24]);
-  if ([4, 6, 7, 8, 9].includes(level)) list.push(['awm', 15]);
+  if (level === 1) list.push(['deagle', 14]);
+  if (level >= 2 && level !== 5) list.push(['sniper', 24], ['crossbow', 12]);
+  if (level >= 3 && level !== 5) list.push(['ak47', 90], ['m4', 90]);
+  if ([4, 6, 7, 8, 9].includes(level)) list.push(['awm', 15], ['lmg', 200], ['launcher', 12]);
   return list;
 }
 

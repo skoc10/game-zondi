@@ -26,7 +26,7 @@ import { Spawner } from '../entities/Spawner.js';
 import { Explosives } from '../entities/Explosives.js';
 import { WeaponSystem } from '../weapons/WeaponSystem.js';
 import { VehicleManager } from '../vehicles/VehicleManager.js';
-import { WEAPONS, SLOTS, DROP_AMMO, BOX_AMMO, THROWABLES, ITEM_MAX } from '../weapons/weaponData.js';
+import { WEAPONS, SLOTS, DROP_AMMO, BOX_AMMO, AMMO, KEY_GROUPS, THROWABLES, ITEM_MAX } from '../weapons/weaponData.js';
 import { HUD } from '../ui/HUD.js';
 import { Menu } from '../ui/Menu.js';
 import { Radio } from '../ui/Radio.js';
@@ -98,7 +98,11 @@ export class Game {
     });
     // Dokunmatikte eşya çubuğuna dokunarak silah seçimi
     this.hud.slotEls.forEach((el, i) => el.addEventListener('pointerdown', () => {
-      if (this.input.touch) this.input.touch.slot = i;
+      if (!this.input.touch) return;
+      // Eldeki silaha dokununca aynı tuştaki bir sonrakine geçer
+      const have = this.inventory.ownedOfKey(KEY_GROUPS.findIndex((group) => group.includes(SLOTS[i])));
+      const next = i === this.inventory.active ? have[(have.indexOf(SLOTS[i]) + 1) % have.length] : SLOTS[i];
+      this.input.touch.slot = SLOTS.indexOf(next);
     }));
     const wake = () => this.audio.resume();
     window.addEventListener('keydown', wake);
@@ -154,6 +158,7 @@ export class Game {
     this.particles = new Particles(this.scene);
     this.player = new Player(this.camera, this.collision, this.audio);
     this.pickups = new PickupManager(this.scene);
+    this.pickups.pickAmmo = () => this.inventory.ammoPickupKind();
     this.zombies = new ZombieManager(this.scene, this.collision, this);
     // Hayatta kalma modunda geyikler
     this.animals = level === SURVIVAL_LEVEL ? new AnimalManager(this) : null;
@@ -701,11 +706,12 @@ export class Game {
       : '<p class="sub small">Çanta boş. Yerde, sandıklarda ve zombilerin üstünde kıyafet bulabilirsin.</p>';
     document.getElementById('inv-weapons').innerHTML = [...SLOTS.filter((id) => id in inv.owned && inv.owned[id]), ...Object.keys(inv.counts).filter((id) => inv.counts[id] > 0)].map((id) => {
       const count = id in inv.counts ? ` × ${inv.counts[id]}` : '';
-      const ammo = id in inv.mag ? `${inv.mag[id] + inv.reserve[id]} mermi` : '';
+      const ammo = id in inv.mag ? `${inv.mag[id] + inv.reserve[id]} · ${AMMO[id].name}` : '';
       const sil = canSilence(id) ? `<div class="menu-item btn inv-drop${inv.silenced[id] ? ' on' : ''}" data-action="gear-sil-${id}">${inv.silenced[id] ? 'Susturucu ✓' : 'Susturucu'}</div>` : '';
       const drop = inv.canDrop(id) ? `<div class="menu-item btn inv-drop" data-action="gear-wdrop-${id}">Bırak</div>` : '';
       return `<div class="inv-bag-item"><div class="inv-row"><b>${(THROWABLES[id] || WEAPONS[id]).name}${count}</b><small>${ammo}</small></div>${sil}${drop}</div>`;
-    }).join('');
+    }).join('') + Object.keys(AMMO).filter((id) => !inv.owned[id] && inv.reserve[id] > 0).map((id) => (
+      `<div class="inv-bag-item"><div class="inv-row empty"><b>${AMMO[id].name}</b><small>${inv.reserve[id]} · ${WEAPONS[id].name} bulunca kullanılır</small></div></div>`)).join('');
     document.getElementById('inv-parts-title').textContent = `Araba parçaları (${partCount(inv.parts)}/${PARTS_MAX})`;
     document.getElementById('inv-parts').innerHTML = PART_IDS.filter((id) => inv.parts[id] > 0).map((id) => {
       const q = PARTS[id];
@@ -787,8 +793,8 @@ export class Game {
     this.audio.play('wood', c.pos);
     this.particles.emit({ pos: c.pos.clone().setY(0.6), count: 18, colors: ['#8d6e3f', '#5d4325', '#a1887f'], speed: 5, up: 3, life: 1.1, size: 0.16, gravity: 14 });
     const table = c.military
-      ? [['weapon:sniper', 9], ['weapon:awm', 5], ['weapon:rocket', 10], ['weapon:smg', 12], ['weapon:shotgun', 8], ['c4', 18], ['tnt', 14], ['armor', 18], ['ammo', 20], ['grenade', 14], ['gear:military', 14], ['flashlight', 6]]
-      : [['ammo', 30], ['grenade', 20], ['tnt', 12], ['c4', 10], ['armor', 12], ['medkit', 14], ['gear:any', 18], ['flashlight', 7], ['part', 16], ['weapon:axe', this.inventory.owned.axe ? 0 : 8]];
+      ? [['weapon:sniper', 9], ['weapon:ak47', 9], ['weapon:m4', 9], ['weapon:lmg', 6], ['weapon:launcher', 6], ['weapon:awm', 5], ['weapon:rocket', 10], ['weapon:smg', 12], ['weapon:shotgun', 8], ['c4', 18], ['tnt', 14], ['armor', 18], ['ammo', 20], ['grenade', 14], ['gear:military', 14], ['flashlight', 6]]
+      : [['ammo', 30], ['grenade', 20], ['tnt', 12], ['c4', 10], ['armor', 12], ['medkit', 14], ['gear:any', 18], ['flashlight', 7], ['part', 16], ['weapon:deagle', 5], ['weapon:crossbow', 5], ['weapon:axe', this.inventory.owned.axe ? 0 : 8]];
     const loot = c.loot || pickWeighted(table);
     if (loot.startsWith('gear:')) {
       this.spawnGear(c.pos.x, c.pos.z, loot === 'gear:military' ? pickWeighted([['helmet', 3], ['military', 2], ['armyPants', 2], ['armyBoots', 2], ['headlamp', 1]]) : null);
@@ -821,10 +827,10 @@ export class Game {
         break;
       }
       case 'ammo': {
-        const target = inv.ammoBoxTarget();
-        const n = inv.addAmmo(target, BOX_AMMO[target]);
-        if (n <= 0) return this.hud.toast('Mermi dolu');
-        this.hud.toast(`+${n} ${WEAPONS[target].name} mermisi`);
+        const id = pk.ammoFor;
+        const n = inv.addAmmo(id, BOX_AMMO[id]);
+        if (n <= 0) return this.hud.toast(`${WEAPONS[id].name} mermin dolu`);
+        this.hud.toast(`+${n} ${WEAPONS[id].name} mermisi${inv.owned[id] ? '' : ' (silahı bulunca kullanırsın)'}`);
         break;
       }
       case 'grenade':
@@ -1015,6 +1021,7 @@ export class Game {
       case 'gear': return inv.gear.equipped[GEAR[pk.gear].slot] && inv.gear.bag.length >= BAG_MAX ? 'Çanta dolu' : null;
       case 'part': return inv.partsFull ? 'Daha fazla parça taşıyamazsın' : null;
       case 'armor': return p.armor >= 100 ? 'Zırhın zaten dolu' : null;
+      case 'ammo': return inv.reserve[pk.ammoFor] >= WEAPONS[pk.ammoFor].maxReserve ? `${WEAPONS[pk.ammoFor].name} mermin dolu` : null;
       case 'medkit': return p.health >= 100 ? 'Canın zaten dolu' : null;
       case 'grenade':
       case 'tnt':
@@ -1201,6 +1208,15 @@ export class Game {
       this.wasNight = false;
       this.nights++;
       this.hud.banner('ŞAFAK SÖKTÜ', 3);
+    }
+    // Yeni yapıya ilk varış
+    const seen = this.world && this.world.seenPlaces;
+    if (seen && !this.player.vehicle) {
+      for (const p of this.world.places) {
+        if (seen.has(p.id) || Math.hypot(this.player.pos.x - p.doorX, this.player.pos.z - p.doorZ) > 11) continue;
+        seen.add(p.id);
+        this.hud.toast(`${p.name}: içeride ${p.tip} olabilir`);
+      }
     }
     // Telsiz: kolda D-pad ▲ (kurulu C4 varsa o tuş C4 patlatır)
     const c4Set = this.explosives.placed.some((q) => q.kind === 'c4');

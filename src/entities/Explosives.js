@@ -197,6 +197,19 @@ export class Explosives {
     });
   }
 
+  // Bombaatar: kavisli uçar, ilk çarptığı yerde patlar
+  launch(origin, dir, w) {
+    const mesh = grenadeModel();
+    mesh.scale.setScalar(1.1);
+    mesh.position.copy(origin);
+    this.scene.add(mesh);
+    this.projectiles.push({
+      kind: 'shell', mesh, pos: origin.clone(), vel: dir.clone().multiplyScalar(w.speed).add(new THREE.Vector3(0, 2, 0)),
+      impact: true, radius: w.radius, damage: w.damage, gravity: true, life: 6, owner: 'player', fuse: 0,
+      spin: new THREE.Vector3(9, 0, 0),
+    });
+  }
+
   // opts: { speed, radius, damage } — tank topu bunlarla ateşlenir
   fireRocket(origin, dir, owner = 'player', opts = {}) {
     const w = WEAPONS.rocket;

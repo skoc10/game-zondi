@@ -25,6 +25,13 @@ export const SITES = [
   { id: 'house3', rect: [37, 21, 59, 43], door: [36, 32] },
   { id: 'house4', rect: [60, -23, 82, -1], door: [59, -12] },
   { id: 'house5', rect: [-25, 71, -15, 81], door: [-20, 82] },
+  // Gezilebilen yapılar (places.js). Sonda durur: eski kayıtlardaki bölgeler yerinden oynamaz
+  { id: 'hospital', rect: [-51, -126, -25, -104], door: [-38, -105] },
+  { id: 'police', rect: [33, -122, 55, -103], door: [44, -104] },
+  { id: 'market', rect: [-175, 89, -149, 111], door: [-162, 110] },
+  { id: 'garage', rect: [123, 29, 147, 48], door: [135, 47] },
+  { id: 'radio', rect: [139, -36, 161, -16], door: [146, -17] },
+  { id: 'fire', rect: [33, 148, 57, 169], door: [45, 168] },
 ];
 
 const LIMIT = 214;

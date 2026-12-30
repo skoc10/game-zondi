@@ -109,7 +109,7 @@ export function buildVillage(world) {
   for (const [x, z] of [[-140, 46], [-160, 46], [-176, -4]]) world.block(x, 0, z, 6, 1, 0.3, '#6d4c41');
 }
 
-function signTexture(text, bg, fg) {
+export function signTexture(text, bg, fg) {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 96;
@@ -120,7 +120,7 @@ function signTexture(text, bg, fg) {
   ctx.font = 'bold 60px sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, 128, 52);
+  ctx.fillText(text, 128, 52, 236);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;

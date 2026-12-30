@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { part, mat, glowMat } from './materials.js';
+import { AMMO } from '../weapons/weaponData.js';
 import { voxelMesh } from './voxels.js';
 
 // Tek parça modeli grup içine koyar (silahın sahibi grubu taşır, döndürür)
@@ -220,12 +221,21 @@ export function gasCanModel() {
   return g;
 }
 
-export function ammoBoxModel(color = '#556b2f') {
-  const g = new THREE.Group();
-  part(g, 0.36, 0.2, 0.22, 0, 0, 0, color);
-  part(g, 0.37, 0.05, 0.23, 0, 0.03, 0, '#e0b400');
-  part(g, 0.12, 0.04, 0.05, 0, 0.12, 0, '#222');
-  return g;
+// Açık mermi kutusu: rengi ve içindeki mermiler silaha göre değişir
+export function ammoBoxModel(id = 'pistol') {
+  const a = AMMO[id];
+  const [w, h] = a.size;
+  return wrap(voxelMesh((v) => {
+    v.add(0.36, 0.18, 0.22, 0, 0, 0, a.color);
+    v.add(0.375, 0.035, 0.235, 0, 0.075, 0, '#1c1c1c');
+    v.add(0.37, 0.05, 0.23, 0, -0.02, 0, a.tip);
+    const n = Math.max(2, Math.min(5, Math.floor(0.3 / (w * 1.7))));
+    for (let i = 0; i < n; i++) {
+      const x = (i - (n - 1) / 2) * (0.3 / n);
+      v.add(w, h, w, x, 0.09 + h / 2, 0, '#c9a227');
+      v.add(w * 0.8, h * 0.4, w * 0.8, x, 0.09 + h * 1.15, 0, a.tip);
+    }
+  }));
 }
 
 export function armorModel() {
@@ -452,6 +462,133 @@ export function awmModel() {
   }));
 }
 
+export function deagleModel() {
+  return wrap(voxelMesh((v) => {
+    const steel = '#b0b7bd';
+    v.add(0.08, 0.085, 0.38, 0, 0.065, -0.08, steel);
+    v.add(0.05, 0.03, 0.36, 0, 0.118, -0.08, '#8d959b');
+    for (let i = 0; i < 5; i++) v.add(0.083, 0.06, 0.01, 0, 0.065, 0.04 + i * 0.018, '#6b7278');
+    v.add(0.034, 0.034, 0.012, 0, 0.07, -0.275, '#0c0c0c');
+    v.add(0.014, 0.022, 0.016, 0, 0.142, -0.24, '#111');
+    v.add(0.05, 0.022, 0.016, 0, 0.142, 0.09, '#111');
+    v.add(0.066, 0.05, 0.24, 0, 0.0, -0.08, '#7d858c');
+    v.add(0.066, 0.2, 0.09, 0, -0.1, 0.06, '#1f1f1f', -0.2);
+    v.add(0.07, 0.12, 0.06, 0, -0.09, 0.06, '#5d4037', -0.2);
+    v.add(0.05, 0.012, 0.08, 0, -0.06, -0.02, '#30343a');
+  }));
+}
+
+export function ak47Model() {
+  return wrap(voxelMesh((v) => {
+    const wood = '#a4582a';
+    const metal = '#1b1c1e';
+    v.add(0.075, 0.1, 0.42, 0, 0.02, 0, '#2b2d30');
+    v.add(0.06, 0.03, 0.36, 0, 0.085, 0, '#34373b');
+    v.add(0.07, 0.07, 0.24, 0, 0.02, -0.33, wood);
+    v.add(0.05, 0.035, 0.22, 0, 0.075, -0.33, wood);
+    v.add(0.03, 0.03, 0.34, 0, 0.03, -0.6, metal);
+    v.add(0.045, 0.045, 0.06, 0, 0.03, -0.78, metal);
+    v.add(0.014, 0.075, 0.014, 0, 0.085, -0.7, metal);
+    v.add(0.03, 0.03, 0.02, 0, 0.115, -0.14, metal);
+    // Kavisli şarjör
+    v.add(0.045, 0.1, 0.085, 0, -0.07, -0.1, '#3a3d42', 0.1);
+    v.add(0.044, 0.1, 0.085, 0, -0.155, -0.125, '#3a3d42', 0.35);
+    v.add(0.043, 0.08, 0.085, 0, -0.225, -0.17, '#3a3d42', 0.6);
+    v.add(0.05, 0.15, 0.065, 0, -0.1, 0.14, wood, -0.25);
+    v.add(0.055, 0.085, 0.28, 0, -0.005, 0.35, wood, -0.12);
+    v.add(0.06, 0.13, 0.03, 0, -0.03, 0.49, '#161616');
+    v.add(0.05, 0.015, 0.03, 0.045, 0.05, 0.05, '#9e9e9e');
+  }));
+}
+
+export function m4Model() {
+  return wrap(voxelMesh((v) => {
+    const body = '#565f66';
+    const dark = '#17191b';
+    v.add(0.072, 0.11, 0.36, 0, 0.015, 0, body);
+    v.add(0.05, 0.02, 0.62, 0, 0.082, -0.14, dark);
+    v.add(0.07, 0.075, 0.28, 0, 0.025, -0.32, body);
+    for (const z of [-0.42, -0.36, -0.3, -0.24]) v.add(0.074, 0.02, 0.03, 0, 0.025, z, dark);
+    v.add(0.028, 0.028, 0.24, 0, 0.03, -0.57, dark);
+    v.add(0.042, 0.042, 0.08, 0, 0.03, -0.71, dark);
+    // Holografik nişangah
+    v.add(0.055, 0.02, 0.09, 0, 0.1, -0.02, dark);
+    v.add(0.055, 0.055, 0.014, 0, 0.135, -0.05, dark);
+    v.add(0.042, 0.038, 0.006, 0, 0.137, -0.059, '#80deea');
+    v.add(0.042, 0.2, 0.08, 0, -0.13, -0.1, '#2d3135', 0.15);
+    v.add(0.045, 0.14, 0.06, 0, -0.095, 0.12, dark, -0.25);
+    v.add(0.035, 0.06, 0.05, 0, -0.045, -0.34, dark);
+    v.add(0.034, 0.034, 0.2, 0, 0.02, 0.28, dark);
+    v.add(0.055, 0.12, 0.15, 0, -0.005, 0.38, body);
+    v.add(0.058, 0.13, 0.02, 0, -0.005, 0.46, dark);
+  }));
+}
+
+export function lmgModel() {
+  return wrap(voxelMesh((v) => {
+    const body = '#59633a';
+    const dark = '#191a1c';
+    v.add(0.1, 0.14, 0.5, 0, 0.02, 0.02, body);
+    v.add(0.08, 0.03, 0.4, 0, 0.105, 0.02, dark);
+    v.add(0.085, 0.09, 0.24, 0, 0.0, -0.34, dark);
+    v.add(0.04, 0.04, 0.44, 0, 0.04, -0.66, dark);
+    for (const z of [-0.5, -0.58, -0.66, -0.74]) v.add(0.052, 0.052, 0.02, 0, 0.04, z, '#3c3f43');
+    v.add(0.06, 0.06, 0.07, 0, 0.04, -0.9, dark);
+    // Mermi kutusu ve kutudan çıkan şerit
+    v.add(0.13, 0.17, 0.17, -0.06, -0.13, -0.08, '#4b5320');
+    v.add(0.134, 0.03, 0.174, -0.06, -0.07, -0.08, '#d4b106');
+    for (let i = 0; i < 4; i++) v.add(0.05, 0.018, 0.07, -0.075, -0.03 + i * 0.022, -0.08, i % 2 ? '#c9a227' : '#e0b93a');
+    v.add(0.02, 0.05, 0.02, 0, 0.14, -0.1, dark);
+    v.add(0.02, 0.02, 0.2, 0, 0.17, -0.1, dark);
+    v.add(0.05, 0.15, 0.065, 0, -0.11, 0.17, dark, -0.2);
+    v.add(0.07, 0.12, 0.26, 0, -0.01, 0.38, body);
+    v.add(0.075, 0.15, 0.03, 0, -0.02, 0.52, dark);
+    for (const x of [-0.05, 0.05]) v.add(0.016, 0.016, 0.28, x, -0.02, -0.66, dark);
+  }));
+}
+
+export function crossbowModel() {
+  return wrap(voxelMesh((v) => {
+    const wood = '#7b4a26';
+    v.add(0.06, 0.07, 0.62, 0, 0, -0.06, wood);
+    v.add(0.022, 0.012, 0.5, 0, 0.042, -0.14, '#2b2b2b');
+    // Yay kolları geriye kıvrılır, kiriş ortadan gerili
+    for (const s of [-1, 1]) {
+      v.add(0.17, 0.035, 0.045, s * 0.1, 0.02, -0.38, '#37474f', 0, s * 0.25);
+      v.add(0.16, 0.028, 0.035, s * 0.245, 0.02, -0.315, '#455a64', 0, s * 0.6);
+      v.add(0.36, 0.008, 0.008, s * 0.15, 0.045, -0.155, '#eceff1', 0, -s * 0.62);
+    }
+    // Ok
+    v.add(0.014, 0.014, 0.44, 0, 0.056, -0.27, '#d7ccc8');
+    v.add(0.03, 0.02, 0.05, 0, 0.056, -0.5, '#b0bec5');
+    v.add(0.04, 0.02, 0.06, 0, 0.056, -0.06, '#e53935');
+    v.add(0.05, 0.13, 0.06, 0, -0.09, 0.12, wood, -0.25);
+    v.add(0.05, 0.1, 0.2, 0, -0.02, 0.33, wood, -0.1);
+    v.add(0.055, 0.13, 0.03, 0, -0.03, 0.44, '#1a1a1a');
+    scopeParts(v, 0.12, 0.05);
+  }));
+}
+
+export function launcherModel() {
+  return wrap(voxelMesh((v) => {
+    const body = '#4e5a35';
+    const dark = '#1d1e20';
+    v.add(0.085, 0.09, 0.26, 0, 0.0, 0.08, body);
+    // Altılı top
+    v.add(0.19, 0.12, 0.2, 0, 0.0, -0.13, dark);
+    v.add(0.12, 0.19, 0.2, 0, 0.0, -0.13, dark);
+    for (let i = 0; i < 6; i++) v.add(0.045, 0.045, 0.012, Math.cos(i * 1.047) * 0.058, Math.sin(i * 1.047) * 0.058, -0.022, '#c0ca33');
+    v.add(0.1, 0.1, 0.34, 0, 0.04, -0.4, '#2f3338');
+    v.add(0.114, 0.114, 0.03, 0, 0.04, -0.56, dark);
+    v.add(0.07, 0.07, 0.006, 0, 0.04, -0.577, '#050505');
+    v.add(0.05, 0.14, 0.06, 0, -0.1, 0.12, dark, -0.25);
+    v.add(0.045, 0.12, 0.05, 0, -0.07, -0.36, dark);
+    v.add(0.05, 0.04, 0.24, 0, 0.02, 0.3, dark);
+    v.add(0.06, 0.14, 0.04, 0, -0.01, 0.43, dark);
+    v.add(0.02, 0.08, 0.03, 0, 0.13, -0.26, dark);
+  }));
+}
+
 const SILENCER_LEN = 0.2;
 
 // Namluya takılan susturucu: arkası model kökünde, ucu -Z'de
@@ -497,6 +634,12 @@ export const WEAPON_MODELS = {
   head: zombieHeadModel,
   tnt: tntModel,
   c4: c4Model,
+  deagle: deagleModel,
+  ak47: ak47Model,
+  m4: m4Model,
+  lmg: lmgModel,
+  crossbow: crossbowModel,
+  launcher: launcherModel,
 };
 
 export function outlineGlow(group, color = '#fff59d') {

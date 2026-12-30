@@ -2,12 +2,50 @@ import { describe, it, expect } from 'vitest';
 import { NOISE, SILENCEABLE, SILENCED_NOISE, noiseRadius, hearing, sanitizeSilenced } from '../src/weapons/noise.js';
 import { COMMANDS, orderText, replyText, statusText, labelZones } from '../src/entities/squadOrders.js';
 import { Inventory } from '../src/player/Inventory.js';
-import { GUNS } from '../src/weapons/weaponData.js';
+import { GUNS, WEAPONS, AMMO, BOX_AMMO, DROP_AMMO, SLOTS, keyOf } from '../src/weapons/weaponData.js';
 import { beamShape, switchOn } from '../src/player/FlashBeam.js';
+
+describe('silaha özel mermi', () => {
+  it('her ateşli silahın adı farklı mermisi, kutusu ve tuşu var', () => {
+    expect(new Set(GUNS.map((id) => AMMO[id].name)).size).toBe(GUNS.length);
+    for (const id of GUNS) {
+      expect(BOX_AMMO[id]).toBeGreaterThan(0);
+      expect(DROP_AMMO[id][1]).toBeGreaterThan(0);
+      expect(SLOTS).toContain(id);
+      expect(keyOf(id)).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('mermi yalnız kendi silahına gider; silahı olmayan mermi de saklanır', () => {
+    const inv = new Inventory();
+    inv.addWeapon('m4', 30);
+    const m4 = inv.mag.m4 + inv.reserve.m4;
+    inv.addAmmo('ak47', 30);
+    expect(inv.mag.m4 + inv.reserve.m4).toBe(m4);
+    expect(inv.reserve.ak47).toBe(30);
+    expect(inv.owned.ak47).toBeFalsy();
+    inv.addWeapon('ak47', 0);
+    expect(inv.mag.ak47 + inv.reserve.ak47).toBe(30);
+  });
+
+  it('eşya çubuğu her tuş için tek silah gösterir', () => {
+    const inv = new Inventory();
+    for (const id of ['smg', 'ak47', 'm4']) inv.addWeapon(id, 10);
+    inv.selectKey(3);
+    inv.selectKey(3);
+    expect(inv.shownOfKey(3)).toBe('ak47');
+    inv.selectKey(0);
+    expect(inv.shownOfKey(3)).toBe('ak47');
+    expect(inv.ownedOfKey(3)).toHaveLength(3);
+  });
+});
 
 describe('silah sesi ve susturucu', () => {
   it('her ateşli silahın sesi var; susturucu sesi birkaç metreye indirir', () => {
-    for (const id of GUNS) expect(NOISE[id]).toBeGreaterThan(20);
+    for (const id of GUNS) {
+      if (WEAPONS[id].silent) expect(NOISE[id]).toBeLessThan(10);
+      else expect(NOISE[id]).toBeGreaterThan(20);
+    }
     for (const id of SILENCEABLE) expect(noiseRadius(id, true)).toBe(SILENCED_NOISE);
     expect(noiseRadius('rocket', true)).toBe(NOISE.rocket);
   });

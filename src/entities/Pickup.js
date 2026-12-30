@@ -1,13 +1,12 @@
 import * as THREE from 'three';
 import * as M from '../world/models.js';
-import { WEAPONS, THROWABLES } from '../weapons/weaponData.js';
+import { WEAPONS, THROWABLES, AMMO } from '../weapons/weaponData.js';
 import { GEAR, FLASH_LEVELS } from '../player/gear.js';
 import { PARTS } from '../vehicles/parts.js';
 import { QUEST_ITEMS } from './questItems.js';
 
 // type: weapon | ammo | grenade | tnt | c4 | head | armor | medkit | gas | meat | gear | flashlight | part | quest (görev eşyası)
 const BUILDERS = {
-  ammo: () => M.ammoBoxModel(),
   grenade: M.grenadeModel,
   tnt: M.tntModel,
   c4: M.c4Model,
@@ -23,7 +22,7 @@ const RING = { quest: '#ea80fc', part: '#4dd0e1', gear: '#ce93d8', flashlight: '
 export function pickupLabel(p) {
   switch (p.type) {
     case 'weapon': return `${WEAPONS[p.weapon].name} al`;
-    case 'ammo': return 'Mermi al';
+    case 'ammo': return `${WEAPONS[p.ammoFor].name} mermisi al (${AMMO[p.ammoFor].name})`;
     case 'grenade': return 'Bomba al';
     case 'tnt': return 'TNT al';
     case 'c4': return 'C4 al';
@@ -45,15 +44,17 @@ export class PickupManager {
     this.scene = scene;
     this.list = [];
     this.time = 0;
+    this.pickAmmo = () => 'pistol'; // türü belirtilmeyen mermi kutusu (oyun, eldeki silahlara göre seçer)
   }
 
   spawn(type, x, z, data = {}) {
+    if (type === 'ammo' && !AMMO[data.ammoFor]) data = { ...data, ammoFor: this.pickAmmo() };
     const g = new THREE.Group();
-    const model = type === 'weapon' ? M.WEAPON_MODELS[data.weapon]() : type === 'gear' ? M.gearModel(data.gear) : type === 'flashlight' ? M.flashlightItemModel(data.level) : type === 'part' ? M.vehiclePartModel(data.part) : type === 'quest' ? QUEST_ITEMS[data.quest].model() : BUILDERS[type]();
+    const model = type === 'ammo' ? M.ammoBoxModel(data.ammoFor) : type === 'weapon' ? M.WEAPON_MODELS[data.weapon]() : type === 'gear' ? M.gearModel(data.gear) : type === 'flashlight' ? M.flashlightItemModel(data.level) : type === 'part' ? M.vehiclePartModel(data.part) : type === 'quest' ? QUEST_ITEMS[data.quest].model() : BUILDERS[type]();
     const s = type === 'weapon' ? 1.5 : type === 'gas' ? 1.6 : 1.4;
     model.scale.setScalar(s);
     g.add(model);
-    M.outlineGlow(g, RING[type] || '#fff59d');
+    M.outlineGlow(g, type === 'ammo' ? AMMO[data.ammoFor].tip : RING[type] || '#fff59d');
     g.position.set(x, 0, z);
     this.scene.add(g);
     const p = {

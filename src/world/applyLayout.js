@@ -5,10 +5,11 @@ import { FACILITY } from './facility.js';
 import { LAUNCH } from './launchSite.js';
 import { LAKE } from './survival.js';
 import { SECRET_LABS } from './secretLabs.js';
+import { PLACES } from './places.js';
 
 // Görevlerin ve araçların kullandığı sabit konumlar dünya kurulduktan sonra yeni yerlere taşınır.
 // Her yeni sahneden önce özgün değerlere döndürülür.
-const TARGETS = () => ({ GAS_SPOTS, VEHICLE_SPOTS, CAR_POS, PLAYER_START, BASE, RUNWAY, VILLAGE, SCHOOL, SAFE_ZONE, TURRETS, HIDEOUTS, FACILITY, LAUNCH, LAKE, SECRET_LABS });
+const TARGETS = () => ({ GAS_SPOTS, VEHICLE_SPOTS, CAR_POS, PLAYER_START, BASE, RUNWAY, VILLAGE, SCHOOL, SAFE_ZONE, TURRETS, HIDEOUTS, FACILITY, LAUNCH, LAKE, SECRET_LABS, PLACES });
 let snapshot = null;
 
 function deepAssign(target, src) {
@@ -94,4 +95,5 @@ export function applyLayoutConstants() {
   }
   pt(LAKE);
   for (const l of SECRET_LABS) pt(l);
+  for (const p of PLACES) pt(p, 'doorX', 'doorZ', pt(p));
 }

@@ -7,8 +7,9 @@ import { buildSecretLabs } from './secretLabs.js';
 import { buildLaunchSite } from './launchSite.js';
 import { buildSurvival, buildLakeDock } from './survival.js';
 import { bigHouse } from './houses.js';
+import { buildPlaces } from './places.js';
 import { buildCameras } from './cctv.js';
-import { getLayout, offsetAt, insideNewSite, roadPlan, newRects } from './layout.js';
+import { SITES, getLayout, offsetAt, insideNewSite, roadPlan, newRects } from './layout.js';
 import { buildVillage, buildBarricade, buildMilitaryBase, buildRunway, buildHideoutBarricades, buildSafeCamp, road, CLEAR_ZONES, BASE, RUNWAY } from './regions.js';
 
 export const MAP_HALF = 225; // Oynanabilir alan ±225 m
@@ -116,6 +117,9 @@ export class World {
     if (this.level === 5) this.sturdy(() => buildSurvival(this));
     // 1. bölüm: gölde kaçış teknesi
     if (this.level === 1) this.sturdy(() => buildLakeDock(this));
+    // Hastane, karakol, market, tamirhane, telsiz kulesi, itfaiye
+    buildPlaces(this);
+    for (const p of this.places) this.extraClear.push(SITES.find((s) => s.id === p.id).rect);
     // Kol saatinden izlenen güvenlik kameraları
     buildCameras(this);
     // Rastgele harita: bölgeleri yeni yerlerine taşı, yolları yeniden çiz

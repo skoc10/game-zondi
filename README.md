@@ -98,7 +98,7 @@ Dokunmatik ekranda kontroller kendiliğinden açılır. Oyun yatay oynanır; dok
 | Telsiz: birliğe komut ver | M (1–8 komut, ← → kişi, tekerlek ve tık) | D-pad ▲ (kurulu C4 yokken), A gönder, B kapat |
 | Şarjör | R | B / ○ |
 | Fener | F | Y / △ |
-| Eşya seç | 1–9 ve 0, tekerlek, Q (1: levye, bıçak, balta · 0: sniper, AWM) | RB / LB |
+| Eşya seç | 1–9 ve 0, tekerlek, Q (aynı tuşa tekrar basınca gruptaki sıradaki silah: 1 levye/bıçak/balta, 2 tabanca/Deagle, 4 makineli/AK-47/M4/ağır makineli, 5 roket/bombaatar, 0 sniper/AWM/arbalet) | RB / LB |
 | Eldeki silahı yere bırak (E ile geri alınır) | L | Envanterde "Bırak" |
 | C4 patlat | G (C4 eldeyken sağ tık) | D-pad ▲ |
 | Duraklat | Esc, P | Start / Options |
@@ -159,6 +159,9 @@ Binmek ve inmek için E tuşu (kolda X / □) kullanılır. Araçtayken kamera a
   | Zırhlı, asker | 3 | 2 |
 
   Zırhlı ve askerlerde kask ilk kafa vuruşunu, yelek ilk gövde vuruşunu yutar. Pompalı yakından tek atışta normal zombiyi öldürür.
+- **Yeni silahlar:** Deagle, AK-47, M4, ağır makineli, arbalet (sessiz) ve bombaatar. Deagle 1., arbalet 2., AK-47 ve M4 3., ağır makineli ve bombaatar 4. bölümden itibaren başlangıçta yerde durur; sandıklardan ve silahlı zombilerden de çıkar.
+- **Mermi türleri:** her silahın kendi mermisi ve kutusu var (`AMMO`, `src/weapons/weaponData.js`); bir silahın mermisi başkasına takılmaz. Silahı olmayan mermi de toplanır.
+- **Yapılar:** hastane, karakol, market, tamirhane, telsiz kulesi ve itfaiye (`src/world/places.js`). Şimdilik görevleri yok; `PLACES` konumları ileride görevler için hazır. Kol saati kameralarından da görünürler.
 - **Silahlar:** Levye, tabanca, pompalı, makineli, roketatar, lazer (bilim insanlarından ve uzaylılardan düşer), sniper, AWM, bıçak ve balta. Balta her bölümün, sniper 2. bölümden, AWM 4. bölümden itibaren başlangıç noktasının yanında yerde durur (Hayatta Kal'da sadece balta); askeri sandıklardan da çıkarlar.
   - **Sniper ve AWM:** nişan alınca dürbün açılır; mermi zombinin içinden geçip arkadakine de vurur. Patronlara tek mermide sınırlı hasar verirler.
   - **Bıçak:** çok hızlı; arkadan vurunca dört kat hasar.

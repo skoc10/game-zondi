@@ -91,13 +91,25 @@ export class Inventory {
   }
 
   // Sayı tuşu: gruptaki son kullanılan silah; zaten eldeyse sıradaki
+  // Bir tuşta toplanan silahlardan eldekiler
+  ownedOfKey(k) {
+    return KEY_GROUPS[k].filter((id) => this.hasSlot(SLOTS.indexOf(id)));
+  }
+
+  // Eşya çubuğunda o tuş için görünen silah: eldeki, yoksa son kullanılan
+  shownOfKey(k) {
+    const have = this.ownedOfKey(k);
+    if (have.includes(this.activeId)) this.lastOfKey[k] = this.activeId;
+    return have.includes(this.lastOfKey[k]) ? this.lastOfKey[k] : have[0];
+  }
+
   selectKey(k) {
     const group = KEY_GROUPS[k];
     if (!group) return false;
-    const have = group.filter((id) => this.hasSlot(SLOTS.indexOf(id)));
+    const have = this.ownedOfKey(k);
     if (!have.length) return false;
     const cur = have.indexOf(this.activeId);
-    const id = cur >= 0 ? have[(cur + 1) % have.length] : have.includes(this.lastOfKey[k]) ? this.lastOfKey[k] : have[0];
+    const id = cur >= 0 ? have[(cur + 1) % have.length] : this.shownOfKey(k);
     this.lastOfKey[k] = id;
     return this.select(SLOTS.indexOf(id));
   }
@@ -121,7 +133,7 @@ export class Inventory {
       this.fixThrowKind();
       return;
     }
-    for (const id of ['laser', 'smg', 'shotgun', 'pistol', 'awm', 'sniper', 'rocket']) {
+    for (const id of ['m4', 'ak47', 'laser', 'smg', 'lmg', 'shotgun', 'deagle', 'pistol', 'crossbow', 'awm', 'sniper', 'launcher', 'rocket']) {
       if (this.owned[id]) {
         this.active = SLOTS.indexOf(id);
         return;
@@ -181,6 +193,13 @@ export class Inventory {
     const before = this.reserve[id];
     this.reserve[id] = Math.min(WEAPONS[id].maxReserve, before + n);
     return this.reserve[id] - before;
+  }
+
+  // Yerde çıkacak mermi kutusunun türü: çoğunlukla eldeki silahlardan, bazen başka bir silahtan.
+  // Silahı olmayan mermi de alınır, silah bulununca hazır olur.
+  ammoPickupKind(rng = Math.random) {
+    if (rng() < 0.8) return this.ammoBoxTarget(rng);
+    return GUNS[Math.floor(rng() * GUNS.length)];
   }
 
   // Mermi kutusu: sahip olunan silahlardan rastgele birine; hiç yoksa tabancaya

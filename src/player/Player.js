@@ -220,7 +220,7 @@ export class Player {
     const sy = (Math.random() - 0.5) * shake * 0.3;
     this.camera.position.set(this.pos.x + rx * bx, this.pos.y + EYE + by, this.pos.z + rz * bx);
     this.kick = damp(this.kick, 0, 14, dt);
-    const stride = this.sprinting ? Math.cos(this.bobPhase) * 0.008 : 0;
+    const stride = this.sprinting ? Math.cos(this.bobPhase) * 0.013 : 0;
     this.camera.rotation.set(this.pitch + this.kick + sy * 0.3 - this.landDip * 0.25, this.yaw + sx * 0.3, sx * 0.2 + this.roll + stride + this.flinch, 'YXZ');
 
     // Fener seviyesi menzili, açıyı ve gücü belirler; kafa feneri ayrıca geniş alanı aydınlatır

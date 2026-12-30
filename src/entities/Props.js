@@ -77,6 +77,8 @@ export class PropManager {
       const x = rand(-205, 205);
       const z = rand(-205, 205);
       if (this.game.collision.blockedAt(x, z, 1.2, 2)) continue;
+      // Yapıların kapısını kapatmasın
+      if ((this.game.world.places || []).some((q) => Math.hypot(x - q.doorX, z - q.doorZ) < 3.5)) continue;
       this.spawn(kinds[made % kinds.length], x, z);
       made++;
     }
